@@ -585,7 +585,13 @@ export default function TopBar({
           ) : null}
 
           {onRandomClick ? (
-            <button type="button" className="filter-action-button" onClick={onRandomClick}>
+            <button
+              type="button"
+              className="filter-action-button topbar-icon-compact"
+              onClick={onRandomClick}
+              aria-label={zh('随机', 'Random')}
+              title={zh('随机', 'Random')}
+            >
               <ShuffleOutlinedIcon fontSize="small" />
               <span>{zh('随机', 'Random')}</span>
             </button>

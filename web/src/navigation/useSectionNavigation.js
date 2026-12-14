@@ -1,5 +1,6 @@
 import { getSeriesDisplayName, preferChineseSeries } from '@/features/jav/titleTranslation'
 import { useStore } from '@/store'
+import { generateRandomSeed } from '@/utils/urlState'
 import { createDefaultIdolProfileFilters } from '@/constants/jav'
 import { useCallback } from 'react'
 
@@ -76,6 +77,54 @@ export default function useSectionNavigation({
   }
 
   const handleSelectSideTab = (tab) => {
+    if (tab === 'list') {
+      // JAV 按钮:从随机/羁押态回到默认顺序的普通列表。
+      const state = useStore.getState()
+      if (state.javRandomMode || state.javCustodyOnly) {
+        saveScrollBeforeUrlStateChange?.()
+        state.updateQuery({
+          viewMode: 'jav',
+          javTab: 'list',
+          javRandomMode: false,
+          javRandomSeed: null,
+          javCustodyOnly: false,
+          javPage: 1,
+        })
+        forceReloadJavByTab('list')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+    }
+    if (tab === 'custody') {
+      // 羁押是 JAV 列表上的一个过滤态:再点一次返回普通列表。
+      const state = useStore.getState()
+      saveScrollBeforeUrlStateChange?.()
+      state.updateQuery({
+        viewMode: 'jav',
+        javTab: 'list',
+        javCustodyOnly: !state.javCustodyOnly,
+        javPage: 1,
+      })
+      forceReloadJavByTab('list')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    if (tab === 'random') {
+      // 每次点击都换新 seed,保证每次进入都是新的一轮随机顺序。
+      const state = useStore.getState()
+      saveScrollBeforeUrlStateChange?.()
+      state.updateQuery({
+        viewMode: 'jav',
+        javTab: 'list',
+        javRandomMode: true,
+        javRandomSeed: generateRandomSeed(),
+        javCustodyOnly: false,
+        javPage: 1,
+      })
+      forceReloadJavByTab('list')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     if (!switchLibraryTab(tab)) return
     // Enter the existing loading view before mounting a potentially large cached grid.
     if (tab === 'video') forceReloadVideos()

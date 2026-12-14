@@ -68,6 +68,8 @@ export default function App() {
     clearSelection,
     viewMode,
     javTab,
+    javCustodyOnly,
+    javRandomMode,
     javSearchTerm,
     javIdolIds,
     javTags,
@@ -115,6 +117,8 @@ export default function App() {
       clearSelection: s.clearSelection,
       viewMode: s.viewMode,
       javTab: s.javTab,
+      javCustodyOnly: s.javCustodyOnly,
+      javRandomMode: s.javRandomMode,
       javSearchTerm: s.javSearchTerm,
       javIdolIds: s.javIdolIds,
       javTags: s.javTags,
@@ -528,7 +532,15 @@ export default function App() {
   return (
     <div className="app-shell min-h-screen">
       <SideTabs
-        activeTab={isJavMode ? javTab : 'video'}
+        activeTab={
+          isJavMode
+            ? javRandomMode && javTab === 'list'
+              ? 'random'
+              : javCustodyOnly && javTab === 'list'
+                ? 'custody'
+                : javTab
+            : 'video'
+        }
         buildJavPrefixUrl={(item) =>
           buildJavUrl({
             page: 1,

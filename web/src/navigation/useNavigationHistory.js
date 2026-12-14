@@ -24,7 +24,7 @@ import {
   HISTORY_TAG_MUTATION_VERSION_KEY,
   withHistoryAppState,
 } from '@/navigation/historyState'
-import { parseUrlState, buildUrlFromState } from '@/utils/urlState'
+import { parseUrlState, buildUrlFromState, generateRandomSeed } from '@/utils/urlState'
 import { RESET_JAV_FILTERS_PARAM, applyPinnedFilterRoute } from '@/navigation/pinnedFilterRoutes'
 import { navigationRoute } from '@/navigation/queryState'
 import {
@@ -191,7 +191,13 @@ export default function useNavigationHistory({ configLoaded, initialViewMode }) 
     const initial = !useStore.getState().navigationReady
     const fromHistory = navigationType === 'POP'
     const entry = window.history.state
-    const original = parseUrlState(location.search, { defaultView: initialViewMode })
+    const parsed = parseUrlState(location.search, { defaultView: initialViewMode })
+    // 定制:冷启动(URL 无任何参数)时直接落入 JAV 随机栏目,并生成全新 seed;
+    // 带参数的链接(分享/刷新/回退)不受影响。
+    const original =
+      initial && !window.location.search
+        ? { ...parsed, view: 'jav', jav: { ...parsed.jav, tab: 'list', random: true, seed: generateRandomSeed() } }
+        : parsed
     const reset =
       original.view === 'jav' &&
       original.jav.tab === 'list' &&

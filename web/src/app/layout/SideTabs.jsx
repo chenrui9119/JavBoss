@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
+import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
 import CollectionsBookmarkOutlinedIcon from '@mui/icons-material/CollectionsBookmarkOutlined'
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded'
+import ShuffleOutlinedIcon from '@mui/icons-material/ShuffleOutlined'
 import DisplaySettingsOutlinedIcon from '@mui/icons-material/DisplaySettingsOutlined'
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined'
@@ -22,6 +25,8 @@ const tabs = [
   { id: 'idol', label: zh('女优', 'Idols'), icon: PeopleAltOutlinedIcon },
   { id: 'studio', label: zh('片商', 'Studios'), icon: VideocamOutlinedIcon },
   { id: 'series', label: zh('系列', 'Series'), icon: CollectionsBookmarkOutlinedIcon },
+  { id: 'custody', label: zh('羁押', 'Custody'), icon: GavelRoundedIcon },
+  { id: 'random', label: zh('随机', 'Random'), icon: ShuffleOutlinedIcon },
 ]
 
 function RailButton({
@@ -73,6 +78,19 @@ export default function SideTabs({
   const [prefixLoading, setPrefixLoading] = useState(false)
   const [prefixError, setPrefixError] = useState('')
 
+  // Mobile drawer state (<=768px). On desktop the rail is always visible and
+  // these classes/styles are inert, so a stale open flag is harmless.
+  const [navOpen, setNavOpen] = useState(false)
+
+  useEffect(() => {
+    if (!navOpen) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') setNavOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navOpen])
+
   useEffect(() => {
     if (!prefixModalOpen) return undefined
     let cancelled = false
@@ -94,7 +112,27 @@ export default function SideTabs({
   }, [prefixModalOpen])
 
   return (
-    <aside className="side-tabs" aria-label={zh('主导航', 'Primary navigation')}>
+    <>
+      <button
+        type="button"
+        className="side-tabs__mobile-toggle"
+        aria-label={zh(navOpen ? '关闭导航' : '打开导航', navOpen ? 'Close navigation' : 'Open navigation')}
+        aria-expanded={navOpen}
+        onClick={() => setNavOpen((open) => !open)}
+      >
+        <MenuRoundedIcon fontSize="small" />
+      </button>
+      {navOpen ? (
+        <div className="side-tabs__backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />
+      ) : null}
+      <aside
+        className={`side-tabs${navOpen ? ' side-tabs--open' : ''}`}
+        aria-label={zh('主导航', 'Primary navigation')}
+        onClickCapture={(event) => {
+          // Any navigation button inside the drawer closes it on mobile.
+          if (event.target.closest('button, a')) setNavOpen(false)
+        }}
+      >
       <div className="side-tabs__history" aria-label={zh('浏览历史', 'Navigation history')}>
         <button
           type="button"
@@ -187,6 +225,7 @@ export default function SideTabs({
         }}
         onClose={() => setPrefixModalOpen(false)}
       />
-    </aside>
+      </aside>
+    </>
   )
 }

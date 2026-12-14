@@ -1661,3 +1661,162 @@ body.has-page-scroll .sticky-pagination {
     max-width: min(100%, 11rem);
   }
 }
+
+/* ===== 移动端适配(<=768px):侧边栏收起为抽屉,顶栏控件换行 ===== */
+.side-tabs__mobile-toggle {
+  display: none;
+}
+
+.side-tabs__backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .page-main {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .side-tabs {
+    width: 208px;
+    transform: translateX(-104%);
+    transition: transform 0.18s ease;
+    box-shadow: 4px 0 18px -8px rgba(15, 23, 42, 0.35);
+  }
+
+  .side-tabs.side-tabs--open {
+    transform: translateX(0);
+  }
+
+  .side-tabs__mobile-toggle {
+    position: fixed;
+    left: 10px;
+    top: max(9px, calc((var(--topbar-height, 58px) - 40px) / 2));
+    z-index: 55;
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--theme-border, #dbe3ec);
+    border-radius: 10px;
+    background: var(--theme-surface, #fff);
+    color: var(--theme-text, #0f172a);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+
+  .side-tabs__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: block;
+    background: rgba(15, 23, 42, 0.38);
+  }
+
+  .filter-topbar__brand {
+    display: none;
+  }
+
+  .filter-topbar__controls {
+    flex-wrap: wrap;
+    gap: 6px;
+    row-gap: 6px;
+    padding: 6px 8px 6px 54px;
+  }
+
+  .filter-topbar__controls .filter-search {
+    order: -1;
+    width: 100%;
+    margin-left: 0;
+    flex: 1 1 100%;
+    height: 32px;
+  }
+
+  /* 紧凑模式:压低顶栏占用行数与高度 */
+  .filter-topbar__body {
+    min-height: 0;
+  }
+
+  .filter-topbar__controls > div.border-r {
+    border-right: 0;
+    padding-right: 0;
+    margin-right: 0;
+  }
+
+  .filter-action-button {
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 11px;
+  }
+
+  .filter-topbar__controls .filter-search button {
+    height: 26px;
+    width: 30px;
+  }
+
+  .topbar-icon-compact {
+    width: 34px;
+    padding: 0;
+  }
+
+  .topbar-icon-compact > span {
+    display: none;
+  }
+
+  .favorite-rating-filter {
+    width: auto;
+    height: 30px;
+    grid-template-columns: 22px 4px minmax(40px, 64px) 4px auto;
+  }
+
+  .filter-topbar__filter-cluster {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .filter-chip {
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .filter-clear-button {
+    height: 26px;
+    font-size: 11px;
+  }
+
+  .pagination-waterfall {
+    left: 10px;
+  }
+
+  .side-tabs__directory-setup-hint {
+    left: 10px;
+    max-width: calc(100vw - 20px);
+  }
+}
+
+/* 羁押视图提示条 */
+.jav-custody-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-blue-border, #bfdbfe);
+  border-radius: 10px;
+  background: var(--theme-blue-surface, #f8fbff);
+  color: var(--theme-blue-text, #1d4ed8);
+  font-size: 12px;
+}
+
+.jav-custody-banner button {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
