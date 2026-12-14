@@ -193,7 +193,7 @@ export default function JavRoute({
   const seriesHasPrev = seriesPage > 1
   const seriesHasNext = seriesPage < seriesLastPage
   const javWaterfallHasMore =
-    !javRandomMode && (javPage - 1) * javPageSize + (javItems?.length || 0) < (javTotal || 0)
+    (javPage - 1) * javPageSize + (javItems?.length || 0) < (javTotal || 0)
   const idolWaterfallHasMore =
     (idolPage - 1) * idolPageSize + (idolItems?.length || 0) < (idolTotal || 0)
   const studioWaterfallHasMore =

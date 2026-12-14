@@ -111,7 +111,6 @@ export function createListResource({
     if (pendingMore?.key === requestKey) return pendingMore.promise
     if (
       state[fields.loading] ||
-      random(state) ||
       requestKey !== itemsKey ||
       exhaustedKey === requestKey
     )

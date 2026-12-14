@@ -30,7 +30,6 @@ export function createListResources({ get, set }) {
     jav: {
       query: javQuery,
       fetcher: fetchJavs,
-      randomTotal: true,
       random: (state) => state.javRandomMode,
     },
     idol: { query: idolQuery, fetcher: fetchJavIdols },

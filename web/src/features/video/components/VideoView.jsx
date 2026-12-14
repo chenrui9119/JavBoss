@@ -74,12 +74,12 @@ export default function VideoView({
   const hasVideos = Number(totalItems) > 0
   const effectiveSort = videoTempSort || videoGlobalSort
   const currentOption = findVideoSortOption(effectiveSort) || VIDEO_SORT_OPTIONS[0]
-  const activeWaterfallMode = waterfallMode && !randomMode
-  const paginationPage = randomMode ? 1 : page
-  const paginationLastPage = randomMode ? 1 : lastPage
-  const paginationTotalItems = randomMode ? videos.length : totalItems
-  const paginationCanPrev = randomMode ? false : canPrev
-  const paginationCanNext = randomMode ? false : canNext
+  const activeWaterfallMode = waterfallMode
+  const paginationPage = page
+  const paginationLastPage = lastPage
+  const paginationTotalItems = totalItems
+  const paginationCanPrev = canPrev
+  const paginationCanNext = canNext
 
   const isOptionActive = (option) => {
     return findVideoSortOption(effectiveSort)?.base === option.base

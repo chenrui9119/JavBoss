@@ -83,7 +83,7 @@ export default function VideoRoute({
     [page, setPage]
   )
   const videoWaterfallHasMore =
-    !randomMode && (page - 1) * pageSize + (videos?.length || 0) < (total || 0)
+    (page - 1) * pageSize + (videos?.length || 0) < (total || 0)
   useEffect(() => {
     if (hydrated && configLoaded) loadVideos()
   }, [hydrated, configLoaded, requestKey, loadVideos])
