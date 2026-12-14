@@ -75,7 +75,7 @@ func providersForCode(code string, group codeGroup) []Provider {
 	case fc2Group:
 		return []Provider{ProviderAvsox, ProviderJPHoo}
 	case uncensoredGroup:
-		return []Provider{ProviderJavBus, ProviderAvsox}
+		return []Provider{ProviderJavBus, ProviderJavDB, ProviderJavDatabase, ProviderAvsox}
 	}
 
 	code = strings.ToUpper(strings.TrimSpace(code))
@@ -87,6 +87,6 @@ func providersForCode(code string, group codeGroup) []Provider {
 	case strings.HasPrefix(code, "AP-"):
 		return []Provider{ProviderAvmoo}
 	default:
-		return []Provider{ProviderJavBus}
+		return []Provider{ProviderJavBus, ProviderJavDB, ProviderJavDatabase}
 	}
 }

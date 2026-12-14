@@ -24,7 +24,7 @@ type JavDBClient struct {
 
 const (
 	javDBUserAgent       = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-	javDBRequestInterval = 500 * time.Millisecond
+	javDBRequestInterval = 3500 * time.Millisecond
 )
 
 // DefaultBaseURL is the official JavDB origin used when no override is configured.

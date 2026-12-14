@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"javboss/internal/common/logging"
@@ -258,6 +259,11 @@ func walkAndReconcileVideoFiles(ctx context.Context, directory models.Directory,
 		}
 
 		if entry.IsDir() {
+			// Skip hidden directories (e.g. JavBoss's own ".@__thumb" cache)
+			// so generated preview files are not ingested as media.
+			if name := entry.Name(); strings.HasPrefix(name, ".") {
+				return fs.SkipDir
+			}
 			return nil
 		}
 		// Count every visited file, including non-video files, before video filtering/probing.

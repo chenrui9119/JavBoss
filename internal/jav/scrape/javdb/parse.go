@@ -32,7 +32,7 @@ func findJavDBSearchResultURL(root *html.Node, code, pageURL string) string {
 
 func findSingleJavDBSearchResultURL(root *html.Node, code, pageURL string) string {
 	urls := findJavDBSearchResultURLs(root, code, pageURL)
-	if len(urls) != 1 {
+	if len(urls) == 0 {
 		return ""
 	}
 	return urls[0]
