@@ -231,6 +231,24 @@ export default function useJavItemActions({
     }
   }
 
+  const custody = Boolean(item?.custody)
+  const [custodySaving, setCustodySaving] = useState(false)
+
+  const handleToggleCustody = async (event) => {
+    event?.stopPropagation()
+    const javID = Number(item?.id)
+    if (!Number.isFinite(javID) || javID <= 0 || custodySaving) return
+    setCustodySaving(true)
+    try {
+      const updated = await useStore.getState().saveJavItem(javID, { custody: !custody })
+      detailView?.onItemUpdated?.(updated)
+    } catch (error) {
+      useStore.getState().setJavError(getErrorMessage(error))
+    } finally {
+      setCustodySaving(false)
+    }
+  }
+
   const handleEditorSaved = (updated, coverUpdated) => {
     setEditorOpen(false)
     detailView?.onItemUpdated?.(updated)
@@ -635,6 +653,9 @@ export default function useJavItemActions({
     handleOpenEditor,
     handleOpenVideoManager,
     detailView,
+    custody,
+    custodySaving,
+    handleToggleCustody,
     onOpenJavFavorites,
     setEditorOpen,
     loadIdolPreview,

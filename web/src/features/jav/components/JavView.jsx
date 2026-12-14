@@ -7,6 +7,7 @@ import BulkPlaybackMenu from '@/features/playback/components/BulkPlaybackMenu'
 import Pagination from '@/shared/ui/Pagination'
 import WaterfallLoader from '@/shared/ui/WaterfallLoader'
 import { JAV_SORT_OPTIONS, findSortOption, reverseSortValue, sortLabelParts } from '@/constants/jav'
+import { useStore } from '@/store'
 import { zh } from '@/utils/i18n'
 
 function SortText({ option, value, className = '' }) {
@@ -79,7 +80,7 @@ export default function JavView({
   const [sortAnchorEl, setSortAnchorEl] = useState(null)
   const effectiveSort = javResolvedSort
   const currentOption = findSortOption(JAV_SORT_OPTIONS, effectiveSort) || JAV_SORT_OPTIONS[0]
-  const activeWaterfallMode = waterfallMode && !javRandomMode
+  const activeWaterfallMode = waterfallMode
 
   const isOptionActive = (option) => {
     return findSortOption([option], effectiveSort)
@@ -93,17 +94,30 @@ export default function JavView({
     setSortAnchorEl(null)
   }
 
+  const javCustodyOnly = useStore((state) => state.javCustodyOnly)
+
   return (
     <div className="jav-list-layout">
       <JavIdolSidebar buildJavUrl={buildJavUrl} />
       <div className="jav-list-content min-w-0">
+        {javCustodyOnly ? (
+          <div className="jav-custody-banner">
+            <span>{zh('羁押视图：仅显示被羁押的番号', 'Custody view: detained items only')}</span>
+            <button
+              type="button"
+              onClick={() => useStore.getState().updateQuery({ javCustodyOnly: false, javPage: 1 })}
+            >
+              {zh('返回普通列表', 'Back to normal list')}
+            </button>
+          </div>
+        ) : null}
         <div className="jav-pagination-toolbar sticky-pagination mb-4">
           <Pagination
-            page={javRandomMode ? 1 : javPage}
-            lastPage={javRandomMode ? 1 : javLastPage}
-            totalItems={javRandomMode ? javItems.length : javTotal}
-            hasPrev={!javRandomMode && javHasPrev}
-            hasNext={!javRandomMode && javHasNext}
+            page={javPage}
+            lastPage={javLastPage}
+            totalItems={javTotal}
+            hasPrev={javHasPrev}
+            hasNext={javHasNext}
             loading={javLoading}
             buildPageUrl={({ page: targetPage }) =>
               buildJavUrl({ page: targetPage, random: false })

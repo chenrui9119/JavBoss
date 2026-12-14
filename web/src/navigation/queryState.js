@@ -32,6 +32,7 @@ const javFields = {
   javFavoriteRatingMin: 'favoriteRatingMin',
   javFavoriteRatingMax: 'favoriteRatingMax',
   javFavoriteGroupId: 'favoriteGroupId',
+  javCustodyOnly: 'custodyOnly',
   javTempSort: 'tempSort',
   javRandomSeed: 'seed',
 }

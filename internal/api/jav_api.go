@@ -41,6 +41,7 @@ type javFilterQuery struct {
 	FavoriteGroupID   int64
 	FavoriteRatingMin *float64
 	FavoriteRatingMax *float64
+	Custody           *bool
 }
 
 func (q javFilterQuery) filters() dbpkg.JavSearchFilters {
@@ -53,6 +54,7 @@ func (q javFilterQuery) filters() dbpkg.JavSearchFilters {
 		FavoriteGroupID:   q.FavoriteGroupID,
 		FavoriteRatingMin: q.FavoriteRatingMin,
 		FavoriteRatingMax: q.FavoriteRatingMax,
+		Custody:           q.Custody,
 	}
 }
 
@@ -64,6 +66,18 @@ func parseJavFilterQuery(c *gin.Context) (javFilterQuery, bool) {
 		Prefix:   strings.TrimSpace(c.Query("prefix")),
 		StudioID: -1,
 		SoloOnly: queryBool(c, "solo", false),
+	}
+	// custody: default hides 羁押 items from normal browsing; "only" shows just them; "all" disables the filter.
+	custodyOff, custodyOn := false, true
+	switch strings.TrimSpace(c.Query("custody")) {
+	case "", "exclude", "off", "0":
+		query.Custody = &custodyOff
+	case "only", "in", "1", "true":
+		query.Custody = &custodyOn
+	case "all", "any", "include":
+		query.Custody = nil
+	default:
+		query.Custody = &custodyOff
 	}
 	// movie_type selects censored, uncensored, or unknown (NULL); omitted means all.
 	query.MovieType = strings.TrimSpace(c.Query("movie_type"))
@@ -662,6 +676,7 @@ type javItemUpdateRequest struct {
 	DurationMin       *int            `json:"duration_min"`
 	FavoriteRating    *float64        `json:"favorite_rating"`
 	CoverCropPosition *float64        `json:"cover_crop_position"`
+	Custody           *bool           `json:"custody"`
 }
 
 // PUT accepts the same optional filter parameters as GET /jav. When supplied,
@@ -744,6 +759,7 @@ func updateJavItem(c *gin.Context) {
 		DurationMin:       req.DurationMin,
 		FavoriteRating:    req.FavoriteRating,
 		CoverCropPosition: req.CoverCropPosition,
+		Custody:           req.Custody,
 	}, nil)
 	if err != nil {
 		logging.Error("update jav item error: %v", err)

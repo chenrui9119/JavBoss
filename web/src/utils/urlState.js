@@ -138,6 +138,7 @@ export const parseUrlState = (searchString = window.location.search, options = {
     favoriteRatingMin: favoriteRatingEnabled ? favoriteRatingMin : 0.5,
     favoriteRatingMax: favoriteRatingEnabled ? favoriteRatingMax : 5,
     favoriteGroupId: parsePositiveInt(sp.get('favorite_group_id')),
+    custodyOnly: sp.get('custody') === '1' || sp.get('custody') === 'only',
     idolFavoriteGroupId: parsePositiveInt(sp.get('favorite_group_id')),
     idolProfileFilters:
       javTab === 'idol' ? parseIdolProfileFilters(sp) : createDefaultIdolProfileFilters(),
@@ -185,6 +186,9 @@ export const buildUrlFromState = (state, basePath = window.location.pathname) =>
     }
     if (state.jav.tab === 'list' && state.jav.prefix) {
       sp.set('prefix', state.jav.prefix)
+    }
+    if (state.jav.custodyOnly) {
+      sp.set('custody', '1')
     }
     if (state.jav.tab === 'list' && state.jav.movieType) {
       sp.set('movie_type', normalizeJavMovieType(state.jav.movieType))

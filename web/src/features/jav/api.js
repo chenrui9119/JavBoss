@@ -209,6 +209,7 @@ export async function fetchJavs({
   sort = '',
   seed = null,
   favoriteGroupId = null,
+  custodyOnly = false,
   signal,
 } = {}) {
   const params = javFilterParams({
@@ -225,6 +226,7 @@ export async function fetchJavs({
     favoriteRatingMin,
     favoriteRatingMax,
     favoriteGroupId,
+    custodyOnly,
   })
   params.set('limit', String(limit))
   params.set('offset', String(offset))
@@ -251,8 +253,10 @@ export function javFilterParams({
   favoriteRatingMin = 0.5,
   favoriteRatingMax = 5,
   favoriteGroupId = null,
+  custodyOnly = false,
 } = {}) {
   const params = new URLSearchParams()
+  if (custodyOnly) params.set('custody', 'only')
   if (search) params.set('search', search)
   if (idolIds.length) params.set('idol_ids', idolIds.join(','))
   if (tagIds.length) params.set('tag_ids', tagIds.join(','))

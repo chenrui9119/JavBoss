@@ -12,7 +12,7 @@ export const directoryScopeKey = (state) =>
 export function videoQuery(state) {
   return {
     limit: state.pageSize,
-    offset: state.randomMode ? 0 : (state.page - 1) * state.pageSize,
+    offset: (state.page - 1) * state.pageSize,
     tagIds: state.videoTagIds || [],
     search: state.searchTerm || '',
     directoryId: state.videoDirectoryId || null,
@@ -26,7 +26,7 @@ export function videoQuery(state) {
 export function javQuery(state) {
   return {
     limit: state.javPageSize,
-    offset: state.javRandomMode ? 0 : (state.javPage - 1) * state.javPageSize,
+    offset: (state.javPage - 1) * state.javPageSize,
     search: state.navigation?.pages['jav-list'].search ?? state.javSearchTerm ?? '',
     idolIds: state.javIdolIds || [],
     tagIds: state.javTags || [],
@@ -40,6 +40,7 @@ export function javQuery(state) {
     favoriteRatingMin: state.javFavoriteRatingMin,
     favoriteRatingMax: state.javFavoriteRatingMax,
     favoriteGroupId: state.javFavoriteGroupId,
+    custodyOnly: Boolean(state.javCustodyOnly),
     sort: resolveJavSort(state).sort,
     seed: state.javRandomMode ? state.javRandomSeed : null,
   }

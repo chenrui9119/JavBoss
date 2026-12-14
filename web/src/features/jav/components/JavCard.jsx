@@ -21,6 +21,7 @@ import { ReleaseIcon, DurationIcon } from '@/features/jav/components/JavMetadata
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined'
 import SmartDisplayOutlinedIcon from '@mui/icons-material/SmartDisplayOutlined'
 import CollectionsBookmarkOutlinedIcon from '@mui/icons-material/CollectionsBookmarkOutlined'
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded'
 import { StudioCard } from '@/features/jav/components/JavStudioView'
 import { SeriesCard } from '@/features/jav/components/JavSeriesView'
 import { IdolCard } from '@/features/jav/components/JavIdolGrid'
@@ -57,6 +58,9 @@ export default function JavCard(props) {
     favoriteRatingWidth,
     handleFavoriteRatingChange,
     favoriteRatingEditing,
+    custody,
+    custodySaving,
+    handleToggleCustody,
     onToggleSelect,
 
     selectionDisabled,
@@ -394,6 +398,21 @@ export default function JavCard(props) {
             onClick={handleOpenCustomTags}
           >
             <LocalOfferOutlinedIcon sx={{ fontSize: portrait ? 16 : 18 }} />
+          </button>
+          <button
+            type="button"
+            className={`jav-card-cover-action card-modal-trigger card-hover-focus-visible absolute top-2 z-10 flex ${coverButtonSizeClassName} items-center justify-center rounded-full shadow-lg shadow-black/40 transition ${
+              custody
+                ? 'bg-violet-500 text-white opacity-100 hover:bg-violet-400'
+                : `bg-black/65 text-white opacity-0 hover:bg-black/80 group-hover:opacity-100 ${portrait ? 'jav-card-portrait-cover-action' : ''}`
+            } ${portrait ? 'right-[6rem]' : 'right-[7rem]'}`}
+            title={custody ? zh('解除羁押', 'Release custody') : zh('羁押', 'Detain')}
+            aria-label={custody ? zh('解除羁押', 'Release custody') : zh('羁押', 'Detain')}
+            aria-pressed={custody}
+            disabled={custodySaving}
+            onClick={handleToggleCustody}
+          >
+            <GavelRoundedIcon sx={{ fontSize: portrait ? 16 : 18 }} />
           </button>
           <button
             type="button"

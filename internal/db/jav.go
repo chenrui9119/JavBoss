@@ -110,6 +110,7 @@ type JavUpdateInput struct {
 	DurationMin       *int
 	FavoriteRating    *float64
 	CoverCropPosition *float64 // Horizontal position from 0 (left) to 1 (right).
+	Custody           *bool
 }
 
 // JavIdolUpdateInput contains user-editable JAV idol profile fields.
@@ -190,6 +191,7 @@ type JavSearchFilters struct {
 	FavoriteGroupID   int64
 	FavoriteRatingMin *float64
 	FavoriteRatingMax *float64
+	Custody           *bool
 }
 
 // SearchJavWithPrefix lists Jav metadata filtered by an exact code prefix plus other filters.
@@ -495,6 +497,9 @@ func (store *Store) UpdateJav(ctx context.Context, javID int64, input JavUpdateI
 				return errors.New("cover crop position must be between 0 and 1")
 			}
 			updates["cover_crop_position"] = position
+		}
+		if input.Custody != nil {
+			updates["custody"] = *input.Custody
 		}
 		if input.IsUncensored != nil {
 			updates["is_uncensored"] = *input.IsUncensored
@@ -1286,6 +1291,9 @@ func (store *Store) buildJavFilter(ctx context.Context, idolIDs []int64, tagIDs 
 	}
 	if filters.FavoriteRatingMax != nil {
 		q = q.Where("jav.favorite_rating <= ?", *filters.FavoriteRatingMax)
+	}
+	if filters.Custody != nil {
+		q = q.Where("jav.custody = ?", *filters.Custody)
 	}
 	switch filters.MovieType {
 	case "censored":
