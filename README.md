@@ -9,6 +9,19 @@
   <a href="https://go.dev/"><img alt="Go" src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white"></a>
 </p>
 
+## 🛠️ 本 Fork 与上游的差异
+
+个人定制 fork。定制代码在 [`javboss-custom`](../../tree/javboss-custom) 分支；`main` 保持与上游同步，本说明并列展示于此。完整清单与提交记录见 [CUSTOMIZATIONS.md](./CUSTOMIZATIONS.md)。
+
+- **羁押**：番号级标记。被羁押番号在普通列表/搜索/随机中隐藏；侧栏「羁押」入口集中查看；卡片法槌按钮一键标记/解除。
+- **随机入口 + 冷启动直达**：侧栏「随机」每次点击生成全新 seed；裸地址打开自动落入 JAV 随机栏目（刷新不换 seed，分享链接不受影响）。
+- **JAV 按钮回默认顺序**：点侧栏「JAV」退出随机/羁押态，恢复默认"加入时间：近→远"。
+- **移动端适配**：≤768px 侧边栏收进抽屉、顶栏控件紧凑化。
+- **刮削兜底链**：javbus → javdb → javdatabase →（无码组）avsox；javdb 取首个命中、请求间隔 3.5s；目录扫描跳过隐藏目录。
+- **随机模式分页修复**：随机模式用全库 total，瀑布流可继续翻页。
+- **ipv6_listen**：服务可仅监听 IPv6（`[::1]`）。
+- **登录页品牌**：标题「考勤系统」，移除密码找回区块。
+
 ## 为什么选择 JavBoss？
 
 - 零配置开箱即用，小白也能轻松上手。
