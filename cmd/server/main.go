@@ -48,6 +48,9 @@ import (
 
 var buildMode = "development"
 
+// ipv6Listen makes the server bind an IPv6-only socket (IPV6_V6ONLY=1).
+var ipv6Listen bool
+
 const (
 	defaultDevelopmentPort = 17654
 	defaultReleasePort     = 8655
@@ -208,6 +211,7 @@ func run() int {
 	update.Init(ctx, update.Options{BaseDir: baseDir, DatabasePath: cfg.DatabasePath,
 		Version: common.Version, Release: buildMode == "release", Container: common.ContainerMode(), Stop: stop})
 	allowLANAccess := configBool(runtimeCfg["allow_lan_access"]) && !common.ContainerMode()
+	ipv6Listen = configBool(runtimeCfg["ipv6_listen"]) && !common.ContainerMode()
 
 	if dirs, err := store.ListDirectories(ctx); err == nil {
 		for _, dir := range dirs {
@@ -276,7 +280,7 @@ func run() int {
 		logger.Printf("resolve listen address: %v", err)
 		return 1
 	}
-	listener, err := net.Listen("tcp", listenAddr)
+	listener, err := listenTCP(listenAddr)
 	if err != nil {
 		logger.Printf("listen on %s: %v", listenAddr, err)
 		return 1
@@ -410,7 +414,30 @@ func configuredListenAddr(port int, allowLANAccess bool, containerMode bool) str
 	if allowLANAccess || containerMode {
 		host = "0.0.0.0"
 	}
+	if ipv6Listen {
+		host = "::"
+	}
 	return net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+// listenTCP creates the listener; with ipv6Listen it forces an IPv6-only
+// socket so no IPv4 (including v4-mapped) connections are accepted.
+func listenTCP(addr string) (net.Listener, error) {
+	if !ipv6Listen {
+		return net.Listen("tcp", addr)
+	}
+	lc := net.ListenConfig{
+		Control: func(network, address string, c syscall.RawConn) error {
+			var sockErr error
+			if err := c.Control(func(fd uintptr) {
+				sockErr = syscall.SetsockoptInt(int(fd), syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, 1)
+			}); err != nil {
+				return err
+			}
+			return sockErr
+		},
+	}
+	return lc.Listen(context.Background(), "tcp", addr)
 }
 
 func serverListenAddr(baseDir string, allowLANAccess bool, portOverride int) (string, error) {

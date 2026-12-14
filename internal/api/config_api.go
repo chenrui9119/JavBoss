@@ -127,6 +127,7 @@ func updateConfig(c *gin.Context) {
 		DefaultPlayer             string                     `json:"default_player"`
 		InitialViewMode           string                     `json:"initial_view_mode"`
 		AllowLANAccess            *bool                      `json:"allow_lan_access"`
+		Ipv6Listen                *bool                      `json:"ipv6_listen"`
 		ProxyHost                 *string                    `json:"proxy_host"`
 		ProxyMode                 *string                    `json:"proxy_mode"`
 		ProxyPort                 *int                       `json:"proxy_port"`
@@ -406,6 +407,9 @@ func updateConfig(c *gin.Context) {
 	}
 	if req.AllowLANAccess != nil {
 		entries["allow_lan_access"] = strconv.FormatBool(*req.AllowLANAccess)
+	}
+	if req.Ipv6Listen != nil {
+		entries["ipv6_listen"] = strconv.FormatBool(*req.Ipv6Listen)
 	}
 	if req.ProxyPort != nil {
 		port := *req.ProxyPort
