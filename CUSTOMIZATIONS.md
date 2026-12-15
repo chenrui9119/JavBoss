@@ -14,8 +14,15 @@
 | 5 | **刮削兜底链** | javbus → javdb → **javdatabase** →（无码组再 + avsox）；javdb 取第一个命中（原"恰好 1 个"逻辑误判 not_found）；javdb 请求间隔 500ms → 3500ms 防 429 |
 | 6 | **目录扫描修复** | WalkDir 跳过 `.` 开头目录（避免 `.@__thumb/` 缩略图被当正片） |
 | 7 | **随机模式分页** | 随机模式下 total 用全库数、瀑布流可继续翻页（原 hasMore 恒假） |
-| 8 | **ipv6_listen 配置** | 服务可仅监听 IPv6（`[::1]:8655`），配置项进 `config.toml` / 设置 API |
+| 8 | **ipv6_listen 配置** | 服务监听 IPv6 通配地址（`[::]:8655`），双栈（同时接受 IPv4 映射连接），配置项进 `config.toml` / 设置 API |
 | 9 | **登录页品牌** | 登录页标题改为「考勤系统」，移除密码找回区块 |
+| 10 | **公网暴露基线加固** | Host 白名单中间件（防 DNS rebinding，回环/本机网卡地址自动放行，`allowed_hosts` 配置可加域名，支持 `*.suffix` 通配）；登录失败锁定改递增退避（30s 起翻倍，上限 15 分钟）；全站安全响应头（nosniff / X-Frame-Options: DENY / Referrer-Policy）；LAN 开关切换保持地址族；ffmpeg ≥8 不再认 `-vsync`，截图参数按版本自适应（`-fps_mode passthrough`） |
+<<<<<<< HEAD
+| 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
+=======
+| 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
+| 12 | **回环绑定 + 自启** | `loopback_listen=true` 时只绑 `[::1]:8655`（公网入口收敛到 Caddy 的 80/443，GUA:8655 关闭）；javboss 与 caddy 各有一个 LaunchAgent（`com.javboss.server` / `com.caddy.server`），开机自启、异常退出自动拉起；托盘「退出程序」则保持停止 |
+>>>>>>> e37d145 (feat: loopback_listen 只绑 [::1]:8655;信号退出返回非零以便 launchd 自愈;LaunchAgent 自启(javboss/caddy))
 
 ## 提交列表（`git log ee68278..javboss-custom`）
 
@@ -25,6 +32,50 @@
 4. `feat: 羁押功能——番号级标记,普通浏览隐藏,侧栏集中查看,卡片一键标记/解除`
 5. `feat: 体验改进——登录页品牌、移动端抽屉与顶栏紧凑、羁押/随机侧栏入口、冷启动直达随机、JAV 按钮回默认顺序`
 6. `merge: 同步上游 main(#532-#535),保留 custody 参数序列化`
+7. `feat: 公网暴露基线加固——Host 白名单防 rebinding、双栈监听、递增登录锁定、安全响应头、ffmpeg9 截图兼容`
+<<<<<<< HEAD
+8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
+=======
+8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
+9. `feat: loopback_listen 只绑 [::1];javboss/caddy LaunchAgent 自启(launchd 监管)`
+>>>>>>> e37d145 (feat: loopback_listen 只绑 [::1]:8655;信号退出返回非零以便 launchd 自愈;LaunchAgent 自启(javboss/caddy))
+
+## 公网暴露基线（IPv6 直连场景）
+
+- 监听（当前部署）：`loopback_listen=true` → 只绑 `[::1]:8655`；公网唯一入口是 Caddy 的
+  `*:80`/`*:443`。GUA:8655 与 127.0.0.1:8655 均不通（设计如此）。
+  备用模式：`loopback_listen=false` + `ipv6_listen=true` → `[::]:8655` 双栈直连。
+- Host 白名单：请求 Host（或反代 `X-Forwarded-Host`）必须是回环名、本机网卡地址（含 GUA，30s 自动刷新）或 `allowed_hosts` 配置项；否则 403。浏览器扩展请求与 Bearer 令牌请求不受此限。
+- 添加域名/反代/Tailscale 主机名：设置 `allowed_hosts`（逗号分隔，支持 `*.example.com` 通配、`*` 全放行），改后需重启。
+  ```bash
+  sqlite3 data/javboss.db "INSERT INTO config(key,value,updated_at,created_at) VALUES('allowed_hosts','jav.example.com,*.ts.net',datetime('now'),datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now');"
+  ```
+- 登录防爆破：同一客户端 5 次失败锁 30s，此后每次再触发锁定时长翻倍（60s→2m→…→15m 封顶），成功登录即清零。
+<<<<<<< HEAD
+-  TLS（2026-12-15 已落地）：Caddy 反代 `https://<your-domain>` → `127.0.0.1:8655`，
+=======
+-  TLS（2026-12-15 已落地）：Caddy 反代 `https://<your-domain>` → `[::1]:8655`，
+>>>>>>> e37d145 (feat: loopback_listen 只绑 [::1]:8655;信号退出返回非零以便 launchd 自愈;LaunchAgent 自启(javboss/caddy))
+  配置文件 `/opt/homebrew/etc/Caddyfile`（透传 `Host`/`X-Forwarded-Host`/`X-Forwarded-Proto`）。
+  证书为 Let's Encrypt，经 **TLS-ALPN-01（443 端口）** 签发（校园网 80 未必可达，Caddy 自动选择），
+  到期自动续期。DNS 由 `~/duckdns/update.sh`（launchd `com.workbuddy.duckdns`，每 5 分钟）
+  维护 AAAA 记录。
+
+- 自启（LaunchAgent，plist 在 `~/Library/LaunchAgents/`，备份见 patches 目录）：
+  - `com.javboss.server`：跑 `~/Applications/JavBoss/javboss`，带 `JAVBOSS_SERVICE=1`
+    （该环境变量让二进制跳过"再 fork 一个脱离终端的子进程"，使 launchd 能直接监管）。
+  - `com.caddy.server`：跑 `caddy run --config /opt/homebrew/etc/Caddyfile`。
+  - 语义：开机自启；崩溃/被 kill → 自动重启；托盘「退出程序」（exit 0）→ 保持停止。
+  ```bash
+  # 查看状态
+  launchctl print gui/$(id -u)/com.javboss.server | head -5
+  # 停止并移出（不会再自动拉起）
+  launchctl bootout gui/$(id -u)/com.javboss.server
+  # 重新加载
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.javboss.server.plist
+  # 立即重启
+  launchctl kickstart -k gui/$(id -u)/com.javboss.server
+  ```
 
 ## 本地构建/部署备注（macOS 个人环境）
 
