@@ -258,6 +258,12 @@ body.has-page-scroll .sticky-pagination {
   padding: 8px 7px 10px;
 }
 
+.side-tabs__logout {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--theme-border, #e2e8f0);
+}
+
 .side-tabs__button {
   position: relative;
   display: flex;

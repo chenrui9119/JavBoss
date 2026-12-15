@@ -8,6 +8,7 @@ import ShuffleOutlinedIcon from '@mui/icons-material/ShuffleOutlined'
 import DisplaySettingsOutlinedIcon from '@mui/icons-material/DisplaySettingsOutlined'
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined'
+import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
 import MovieCreationOutlinedIcon from '@mui/icons-material/MovieCreationOutlined'
 import NumbersRoundedIcon from '@mui/icons-material/NumbersRounded'
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined'
@@ -16,6 +17,7 @@ import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined'
 import VideoLibraryOutlinedIcon from '@mui/icons-material/VideoLibraryOutlined'
 import { fetchJavPrefixes } from '@/features/jav/api'
 import JavPrefixModal from '@/features/jav/components/JavPrefixModal'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 import { getErrorMessage } from '@/utils/errors'
 import { zh } from '@/utils/i18n'
 
@@ -77,6 +79,16 @@ export default function SideTabs({
   const [prefixItems, setPrefixItems] = useState([])
   const [prefixLoading, setPrefixLoading] = useState(false)
   const [prefixError, setPrefixError] = useState('')
+
+  const { logout } = useAuth()
+  const handleLogout = async () => {
+    try {
+      await logout()
+    } catch {
+      // 服务端会话可能已失效，刷新让前端回到登录门重新核对状态
+      window.location.reload()
+    }
+  }
 
   // Mobile drawer state (<=768px). On desktop the rail is always visible and
   // these classes/styles are inert, so a stale open flag is harmless.
@@ -208,6 +220,14 @@ export default function SideTabs({
             icon={SettingsOutlinedIcon}
             label={zh('设置', 'Settings')}
             onClick={onOpenGlobalSettings}
+          />
+        </div>
+        <div className="side-tabs__logout">
+          <RailButton
+            className="w-full"
+            icon={LogoutRoundedIcon}
+            label={zh('注销', 'Log out')}
+            onClick={handleLogout}
           />
         </div>
       </div>
