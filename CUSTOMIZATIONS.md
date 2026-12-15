@@ -17,12 +17,9 @@
 | 8 | **ipv6_listen 配置** | 服务监听 IPv6 通配地址（`[::]:8655`），双栈（同时接受 IPv4 映射连接），配置项进 `config.toml` / 设置 API |
 | 9 | **登录页品牌** | 登录页标题改为「考勤系统」，移除密码找回区块 |
 | 10 | **公网暴露基线加固** | Host 白名单中间件（防 DNS rebinding，回环/本机网卡地址自动放行，`allowed_hosts` 配置可加域名，支持 `*.suffix` 通配）；登录失败锁定改递增退避（30s 起翻倍，上限 15 分钟）；全站安全响应头（nosniff / X-Frame-Options: DENY / Referrer-Policy）；LAN 开关切换保持地址族；ffmpeg ≥8 不再认 `-vsync`，截图参数按版本自适应（`-fps_mode passthrough`） |
-<<<<<<< HEAD
-| 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
-=======
 | 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
 | 12 | **回环绑定 + 自启** | `loopback_listen=true` 时只绑 `[::1]:8655`（公网入口收敛到 Caddy 的 80/443，GUA:8655 关闭）；javboss 与 caddy 各有一个 LaunchAgent（`com.javboss.server` / `com.caddy.server`），开机自启、异常退出自动拉起；托盘「退出程序」则保持停止 |
->>>>>>> e37d145 (feat: loopback_listen 只绑 [::1]:8655;信号退出返回非零以便 launchd 自愈;LaunchAgent 自启(javboss/caddy))
+| 13 | **侧栏注销入口** | 侧栏底部（设置之下、分隔线区隔）新增「注销」按钮：调用 `POST /auth/logout` 吊销会话后回到登录页；移动端抽屉内同样可见 |
 
 ## 提交列表（`git log ee68278..javboss-custom`）
 
@@ -33,12 +30,9 @@
 5. `feat: 体验改进——登录页品牌、移动端抽屉与顶栏紧凑、羁押/随机侧栏入口、冷启动直达随机、JAV 按钮回默认顺序`
 6. `merge: 同步上游 main(#532-#535),保留 custody 参数序列化`
 7. `feat: 公网暴露基线加固——Host 白名单防 rebinding、双栈监听、递增登录锁定、安全响应头、ffmpeg9 截图兼容`
-<<<<<<< HEAD
-8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
-=======
 8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
 9. `feat: loopback_listen 只绑 [::1];javboss/caddy LaunchAgent 自启(launchd 监管)`
->>>>>>> e37d145 (feat: loopback_listen 只绑 [::1]:8655;信号退出返回非零以便 launchd 自愈;LaunchAgent 自启(javboss/caddy))
+10. `feat: 侧栏底部注销入口——清会话回登录门`
 
 ## 公网暴露基线（IPv6 直连场景）
 
@@ -51,11 +45,7 @@
   sqlite3 data/javboss.db "INSERT INTO config(key,value,updated_at,created_at) VALUES('allowed_hosts','jav.example.com,*.ts.net',datetime('now'),datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now');"
   ```
 - 登录防爆破：同一客户端 5 次失败锁 30s，此后每次再触发锁定时长翻倍（60s→2m→…→15m 封顶），成功登录即清零。
-<<<<<<< HEAD
--  TLS（2026-12-15 已落地）：Caddy 反代 `https://<your-domain>` → `127.0.0.1:8655`，
-=======
 -  TLS（2026-12-15 已落地）：Caddy 反代 `https://<your-domain>` → `[::1]:8655`，
->>>>>>> e37d145 (feat: loopback_listen 只绑 [::1]:8655;信号退出返回非零以便 launchd 自愈;LaunchAgent 自启(javboss/caddy))
   配置文件 `/opt/homebrew/etc/Caddyfile`（透传 `Host`/`X-Forwarded-Host`/`X-Forwarded-Proto`）。
   证书为 Let's Encrypt，经 **TLS-ALPN-01（443 端口）** 签发（校园网 80 未必可达，Caddy 自动选择），
   到期自动续期。DNS 由 `~/duckdns/update.sh`（launchd `com.workbuddy.duckdns`，每 5 分钟）
