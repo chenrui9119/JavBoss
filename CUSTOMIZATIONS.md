@@ -34,6 +34,7 @@
 8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
 9. `feat: loopback_listen 只绑 [::1];javboss/caddy LaunchAgent 自启(launchd 监管)`
 10. `feat: 侧栏底部注销入口——清会话回登录门`
+11. `fix: 标题翻译女优名——假名/外文名转写中文常用写法（上游默认提示词为人名原样保留）`
 
 ## 公网暴露基线（IPv6 直连场景）
 
