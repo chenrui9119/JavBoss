@@ -20,6 +20,7 @@
 | 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
 | 12 | **回环绑定 + 自启** | `loopback_listen=true` 时只绑 `[::1]:8655`（公网入口收敛到 Caddy 的 80/443，GUA:8655 关闭）；javboss 与 caddy 各有一个 LaunchAgent（`com.javboss.server` / `com.caddy.server`），开机自启、异常退出自动拉起；托盘「退出程序」则保持停止 |
 | 13 | **侧栏注销入口** | 侧栏底部（设置之下、分隔线区隔）新增「注销」按钮：调用 `POST /auth/logout` 吊销会话后回到登录页；移动端抽屉内同样可见 |
+| 14 | **译名女优名转换** | 标题翻译提示词改为：假名/外文女优名转写为中文常用写法（汉字表记或通行译名），上游默认提示词为「人名保持原样不改动」 |
 
 ## 提交列表（`git log ee68278..javboss-custom`）
 
@@ -33,6 +34,7 @@
 8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
 9. `feat: loopback_listen 只绑 [::1];javboss/caddy LaunchAgent 自启(launchd 监管)`
 10. `feat: 侧栏底部注销入口——清会话回登录门`
+11. `fix: 标题翻译女优名——假名/外文名转写中文常用写法（上游默认提示词为人名原样保留）`
 
 ## 公网暴露基线（IPv6 直连场景）
 
