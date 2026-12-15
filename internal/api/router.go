@@ -14,10 +14,13 @@ import (
 	"javboss/internal/common/logging"
 )
 
-// NewRouter constructs a gin router with API routes and optional static file serving.
-func NewRouter(staticDir string, auth *AuthService) *gin.Engine {
+// NewRouter constructs a gin router with API routes and optional static file
+// serving. allowedHosts lists extra Host values accepted by the rebinding
+// guard (reverse proxy domain, Tailscale name, ...); loopback and local
+// interface addresses are always accepted.
+func NewRouter(staticDir string, auth *AuthService, allowedHosts ...string) *gin.Engine {
 	router := gin.New()
-	router.Use(ginLogger(), gin.Recovery(), extensionAPIAccess())
+	router.Use(ginLogger(), gin.Recovery(), securityHeaders(), newHostPolicy(allowedHosts).middleware(), extensionAPIAccess())
 	router.GET("/healthz", handleHealth)
 	registerAuthRoutes(router, auth)
 	protected := router.Group("/")

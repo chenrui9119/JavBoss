@@ -26,7 +26,7 @@ func startTestHTTPServer(t *testing.T, listen func(string, string) (net.Listener
 	})}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- serveHTTP(ctx, srv, listener, false, true, listen) }()
+	go func() { done <- serveHTTP(ctx, srv, listener, false, true, "", listen) }()
 	client := &http.Client{Transport: &http.Transport{Proxy: nil}, Timeout: 2 * time.Second}
 	t.Cleanup(func() {
 		client.CloseIdleConnections()

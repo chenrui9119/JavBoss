@@ -503,7 +503,7 @@ func captureFile(ctx context.Context, videoPath string, second float64, outputPa
 	// installations can fall back to MPV when FFmpeg is unavailable.
 	ffmpegPath, pathErr := util.ResolveFFmpegPath()
 	if pathErr == nil {
-		args := buildFFmpegScreenshotArgs(second, shotPath, videoPath, preview)
+		args := buildFFmpegScreenshotArgs(second, shotPath, videoPath, preview, ffmpegPath)
 		if err := runFFmpegScreenshotArgs(ctx, ffmpegPath, args, shotPath); err != nil {
 			return err
 		}
@@ -553,7 +553,7 @@ func moveScreenshot(shotPath string, outputPath string) error {
 	return nil
 }
 
-func buildFFmpegScreenshotArgs(second float64, outputPath string, videoPath string, preview bool) []string {
+func buildFFmpegScreenshotArgs(second float64, outputPath string, videoPath string, preview bool, ffmpegPath string) []string {
 	args := []string{
 		"-nostdin", "-hide_banner", "-loglevel", "error", "-y",
 		"-ss", formatScreenshotSecond(second), "-i", videoPath,
@@ -561,7 +561,8 @@ func buildFFmpegScreenshotArgs(second float64, outputPath string, videoPath stri
 	}
 	if preview {
 		args = append([]string{"-threads", previewDecodeThreads(), "-filter_threads", "1"}, args...)
-		args = append(args, "-vf", "scale=320:180:force_original_aspect_ratio=decrease", "-threads", "1", "-vsync", "0")
+		args = append(args, "-vf", "scale=320:180:force_original_aspect_ratio=decrease", "-threads", "1")
+		args = append(args, fpsPassthroughArgs(ffmpegPath)...)
 	} else {
 		// Bake the display aspect ratio into the JPEG's pixel dimensions for browsers.
 		args = append(args, "-vf", "scale=round(iw*sar):ih,setsar=1")
@@ -584,6 +585,63 @@ func buildMPVScreenshotArgs(second float64, tempDir string, videoPath string, pr
 func previewDecodeThreads() string {
 	// Share the CPU budget between the two possible preview jobs.
 	return strconv.Itoa(max(1, min(4, runtime.GOMAXPROCS(0)/2)))
+}
+
+var (
+	fpsPassthroughOnce     sync.Once
+	fpsPassthroughArgsList []string
+)
+
+// fpsPassthroughArgs returns the argument set that disables frame duplication
+// for single-frame extraction. FFmpeg >= 5.1 renamed -vsync to -fps_mode and
+// recent releases (8+) dropped the legacy option entirely, so the installed
+// version decides which form to use.
+func fpsPassthroughArgs(ffmpegPath string) []string {
+	fpsPassthroughOnce.Do(func() {
+		fpsPassthroughArgsList = []string{"-vsync", "0"}
+		out, err := exec.Command(ffmpegPath, "-version").Output()
+		if err != nil {
+			return
+		}
+		if major, minor, ok := parseFFmpegVersion(string(out)); ok && (major > 5 || (major == 5 && minor >= 1)) {
+			fpsPassthroughArgsList = []string{"-fps_mode", "passthrough"}
+		}
+	})
+	return fpsPassthroughArgsList
+}
+
+// parseFFmpegVersion extracts the major and minor version from the first line
+// of "ffmpeg -version" output, tolerating prefixes such as "n4.4".
+func parseFFmpegVersion(output string) (major, minor int, ok bool) {
+	line, _, _ := strings.Cut(output, "\n")
+	const marker = "version "
+	index := strings.Index(line, marker)
+	if index < 0 {
+		return 0, 0, false
+	}
+	rest := line[index+len(marker):]
+	if end := strings.IndexAny(rest, " \t"); end >= 0 {
+		rest = rest[:end]
+	}
+	if digit := strings.IndexFunc(rest, func(r rune) bool { return r >= '0' && r <= '9' }); digit > 0 {
+		rest = rest[digit:]
+	}
+	version, rest, hasMinor := strings.Cut(rest, ".")
+	major, err := strconv.Atoi(version)
+	if err != nil {
+		return 0, 0, false
+	}
+	if !hasMinor {
+		return major, 0, true
+	}
+	if dot := strings.IndexAny(rest, "."); dot >= 0 {
+		rest = rest[:dot]
+	}
+	minor, err = strconv.Atoi(rest)
+	if err != nil {
+		return major, 0, true
+	}
+	return major, minor, true
 }
 
 func formatScreenshotSecond(second float64) string {

@@ -73,7 +73,7 @@ func TestHTTPShutdownEndsWatchedTimeStreams(t *testing.T) {
 				ctx, cancel := context.WithCancel(context.Background())
 				defer cancel()
 				done := make(chan error, 1)
-				go func() { done <- ServeHTTP(ctx, srv, listener, false, false) }()
+				go func() { done <- ServeHTTP(ctx, srv, listener, false, false, "127.0.0.1") }()
 				client := &http.Client{Timeout: 5 * time.Second}
 				defer client.CloseIdleConnections()
 				response, err := client.Get("http://" + listener.Addr().String() + "/events")

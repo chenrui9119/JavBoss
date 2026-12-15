@@ -48,7 +48,9 @@ import (
 
 var buildMode = "development"
 
-// ipv6Listen makes the server bind an IPv6-only socket (IPV6_V6ONLY=1).
+// ipv6Listen makes the server bind the IPv6 wildcard address "::" instead of
+// the IPv4 loopback. The socket stays dual-stack (IPV6_V6ONLY=0), so IPv4
+// clients and the IPv6 public address are both served.
 var ipv6Listen bool
 
 const (
@@ -285,7 +287,7 @@ func run() int {
 		return 1
 	}
 	defer listener.Close()
-	router := api.NewRouter(resolveStaticDir(defaultStaticDir), authService)
+	router := api.NewRouter(resolveStaticDir(defaultStaticDir), authService, splitHostList(runtimeCfg["allowed_hosts"])...)
 
 	srv := &http.Server{
 		Addr:         listenAddr,
@@ -299,8 +301,9 @@ func run() int {
 	displayURL := fmt.Sprintf("http://localhost:%d", actualPort)
 	logger.Printf("server listening on %s", listener.Addr().String())
 	update.AcknowledgeStartup(ctx, baseDir, common.Version)
+	listenHost, _, _ := net.SplitHostPort(listenAddr)
 	if err := serveWithReleaseControls(ctx, stop, displayURL, "", logger, func() error {
-		return api.ServeHTTP(ctx, srv, listener, allowLANAccess, !common.ContainerMode())
+		return api.ServeHTTP(ctx, srv, listener, allowLANAccess, !common.ContainerMode(), listenHost)
 	}); err != nil {
 		logger.Printf("server error: %v", err)
 		return 1
@@ -364,8 +367,9 @@ func runClientMode(ctx context.Context, stop context.CancelFunc, baseDir, server
 	displayURL := fmt.Sprintf("http://localhost:%d", port)
 	logger.Printf("client mode listening on %s, remote server %s", listenAddr, strings.TrimSpace(serverURL))
 	update.AcknowledgeStartup(ctx, baseDir, common.Version)
+	clientListenHost, _, _ := net.SplitHostPort(listenAddr)
 	if err := serveWithReleaseControls(ctx, stop, displayURL, serverURL, logger, func() error {
-		return api.ServeHTTP(ctx, srv, listener, false, false)
+		return api.ServeHTTP(ctx, srv, listener, false, false, clientListenHost)
 	}); err != nil {
 		return fmt.Errorf("client server: %w", err)
 	}
@@ -419,8 +423,8 @@ func configuredListenAddr(port int, allowLANAccess bool, containerMode bool) str
 	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
-// listenTCP creates the listener; with ipv6Listen it forces an IPv6-only
-// socket so no IPv4 (including v4-mapped) connections are accepted.
+// listenTCP creates the listener; with ipv6Listen it binds the IPv6 wildcard
+// in dual-stack mode so both IPv6 and IPv4-mapped connections are accepted.
 func listenTCP(addr string) (net.Listener, error) {
 	if !ipv6Listen {
 		return net.Listen("tcp", addr)
@@ -429,7 +433,7 @@ func listenTCP(addr string) (net.Listener, error) {
 		Control: func(network, address string, c syscall.RawConn) error {
 			var sockErr error
 			if err := c.Control(func(fd uintptr) {
-				sockErr = syscall.SetsockoptInt(int(fd), syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, 1)
+				sockErr = syscall.SetsockoptInt(int(fd), syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, 0)
 			}); err != nil {
 				return err
 			}
@@ -437,6 +441,20 @@ func listenTCP(addr string) (net.Listener, error) {
 		},
 	}
 	return lc.Listen(context.Background(), "tcp", addr)
+}
+
+// splitHostList parses a comma-separated allow-list value from the config.
+func splitHostList(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 func serverListenAddr(baseDir string, allowLANAccess bool, portOverride int) (string, error) {

@@ -6,7 +6,7 @@ import (
 )
 
 func TestBuildFFmpegScreenshotArgsIncludesHeadlessImageOptions(t *testing.T) {
-	args := buildFFmpegScreenshotArgs(12, "/tmp/screenshots/00000001.jpg", "/videos/example.mp4", false)
+	args := buildFFmpegScreenshotArgs(12, "/tmp/screenshots/00000001.jpg", "/videos/example.mp4", false, "ffmpeg")
 
 	required := []string{
 		"-nostdin",
@@ -57,7 +57,7 @@ func TestBuildMPVScreenshotArgsIncludesImageOutputOptions(t *testing.T) {
 
 func TestScreenshotsAlwaysUsePreciseSeeking(t *testing.T) {
 	for _, preview := range []bool{false, true} {
-		args := buildFFmpegScreenshotArgs(20, "frame.jpg", "video.mp4", preview)
+		args := buildFFmpegScreenshotArgs(20, "frame.jpg", "video.mp4", preview, "ffmpeg")
 		if slices.Contains(args, "-noaccurate_seek") || slices.Contains(args, "-copyts") {
 			t.Fatalf("unexpected approximate FFmpeg seek: %v", args)
 		}

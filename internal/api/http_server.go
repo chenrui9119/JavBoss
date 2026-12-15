@@ -10,13 +10,16 @@ import (
 	"time"
 )
 
-// ServeHTTP serves native TCP listeners and optionally enables live address changes.
-// Switching listeners leaves established connections on the same HTTP server.
-func ServeHTTP(ctx context.Context, srv *http.Server, listener net.Listener, enabled, allowUpdates bool) error {
-	return serveHTTP(ctx, srv, listener, enabled, allowUpdates, net.Listen)
+// ServeHTTP serves native TCP listeners and optionally enables live address
+// changes. Switching listeners leaves established connections on the same
+// HTTP server. initialHost is the host part of the original listen address;
+// it decides which loopback/wildcard pair LAN toggling switches between so
+// the address family is preserved.
+func ServeHTTP(ctx context.Context, srv *http.Server, listener net.Listener, enabled, allowUpdates bool, initialHost string) error {
+	return serveHTTP(ctx, srv, listener, enabled, allowUpdates, initialHost, net.Listen)
 }
 
-func serveHTTP(ctx context.Context, srv *http.Server, listener net.Listener, enabled, allowUpdates bool, listen func(string, string) (net.Listener, error)) error {
+func serveHTTP(ctx context.Context, srv *http.Server, listener net.Listener, enabled, allowUpdates bool, initialHost string, listen func(string, string) (net.Listener, error)) error {
 	// Long-lived requests (including proxied SSE in client mode) must stop before
 	// Shutdown waits for them. Replacing a listener must keep this context alive.
 	requestCtx, cancelRequests := context.WithCancel(ctx)
@@ -45,6 +48,7 @@ func serveHTTP(ctx context.Context, srv *http.Server, listener net.Listener, ena
 	}
 	setLANAccessUpdater(nil)
 	if allowUpdates {
+		offHost, onHost := lanToggleHosts(initialHost)
 		setLANAccessUpdater(func(nextEnabled bool, save func() error) error {
 			mu.Lock()
 			defer mu.Unlock()
@@ -59,9 +63,9 @@ func serveHTTP(ctx context.Context, srv *http.Server, listener net.Listener, ena
 			if err != nil {
 				return err
 			}
-			host := "127.0.0.1"
+			host := offHost
 			if nextEnabled {
-				host = "0.0.0.0"
+				host = onHost
 			}
 			_ = listener.Close()
 			next, err := listen("tcp", net.JoinHostPort(host, port))
@@ -106,4 +110,15 @@ func serveHTTP(ctx context.Context, srv *http.Server, listener net.Listener, ena
 		return errors.Join(serveErr, err)
 	}
 	return serveErr
+}
+
+// lanToggleHosts picks the loopback and wildcard hosts used when toggling LAN
+// access, preserving the address family of the original listen address. The
+// family cannot be inferred from listener.Addr() alone: on some platforms an
+// IPv4 wildcard bind reports an IPv6 wildcard address.
+func lanToggleHosts(initialHost string) (offHost, onHost string) {
+	if ip := net.ParseIP(initialHost); ip != nil && ip.To4() == nil {
+		return "::1", "::"
+	}
+	return "127.0.0.1", "0.0.0.0"
 }

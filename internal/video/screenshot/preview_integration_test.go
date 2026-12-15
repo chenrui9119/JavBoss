@@ -30,7 +30,7 @@ func TestFFmpegPreviewSeeksPrecisely(t *testing.T) {
 			capture := func(second float64) []byte {
 				t.Helper()
 				path := filepath.Join(dir, "frame.jpg")
-				if err := runFFmpegScreenshotArgs(ctx, ffmpeg, buildFFmpegScreenshotArgs(second, path, source, true), path); err != nil {
+				if err := runFFmpegScreenshotArgs(ctx, ffmpeg, buildFFmpegScreenshotArgs(second, path, source, true, ffmpeg), path); err != nil {
 					t.Fatal(err)
 				}
 				data, err := os.ReadFile(path)
@@ -49,7 +49,9 @@ func TestFFmpegPreviewSeeksPrecisely(t *testing.T) {
 			}
 			// Decode from the beginning as an independent reference for frame 20.
 			reference := filepath.Join(dir, "reference.jpg")
-			args = []string{"-v", "error", "-filter_threads", "1", "-i", source, "-ss", "20", "-map", "0:v:0", "-frames:v", "1", "-q:v", "2", "-vf", "scale=320:180:force_original_aspect_ratio=decrease", "-threads", "1", "-vsync", "0", reference}
+			args = []string{"-v", "error", "-filter_threads", "1", "-i", source, "-ss", "20", "-map", "0:v:0", "-frames:v", "1", "-q:v", "2", "-vf", "scale=320:180:force_original_aspect_ratio=decrease", "-threads", "1"}
+			args = append(args, fpsPassthroughArgs(ffmpeg)...)
+			args = append(args, reference)
 			if out, err := exec.CommandContext(ctx, ffmpeg, args...).CombinedOutput(); err != nil {
 				t.Fatalf("reference: %v: %s", err, out)
 			}

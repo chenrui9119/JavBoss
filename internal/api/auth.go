@@ -31,6 +31,9 @@ const (
 	authRenewInterval = 24 * time.Hour
 	maxLoginFailures  = 5
 	loginLockout      = 30 * time.Second
+	// maxLoginLockout caps the escalating lockout so a long-lived attacker
+	// cannot brute force beyond this ceiling.
+	maxLoginLockout = 15 * time.Minute
 )
 
 var (
@@ -47,6 +50,7 @@ type authSession struct {
 
 type loginAttempt struct {
 	failures    int
+	locks       int
 	lockedUntil time.Time
 }
 
@@ -138,11 +142,19 @@ func (a *AuthService) Login(ctx context.Context, client, password string) (strin
 		attempt.failures++
 		if attempt.failures >= maxLoginFailures {
 			attempt.failures = 0
-			attempt.lockedUntil = now.Add(loginLockout)
+			attempt.locks++
+			lock := loginLockout
+			for i := 1; i < attempt.locks && lock < maxLoginLockout; i++ {
+				lock *= 2
+			}
+			if lock > maxLoginLockout {
+				lock = maxLoginLockout
+			}
+			attempt.lockedUntil = now.Add(lock)
 		}
 		a.attempts[client] = attempt
 		if now.Before(attempt.lockedUntil) {
-			return "", loginLockout, errLoginLocked
+			return "", attempt.lockedUntil.Sub(now), errLoginLocked
 		}
 		return "", 0, errInvalidCredentials
 	}
