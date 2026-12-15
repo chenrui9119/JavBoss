@@ -53,6 +53,11 @@ var buildMode = "development"
 // clients and the IPv6 public address are both served.
 var ipv6Listen bool
 
+// loopbackListen binds the IPv6 loopback "[::1]" only: reachable via
+// localhost/::1 and nothing else — a reverse proxy on the same host is the
+// expected sole client. Takes precedence over ipv6Listen.
+var loopbackListen bool
+
 const (
 	defaultDevelopmentPort = 17654
 	defaultReleasePort     = 8655
@@ -214,6 +219,7 @@ func run() int {
 		Version: common.Version, Release: buildMode == "release", Container: common.ContainerMode(), Stop: stop})
 	allowLANAccess := configBool(runtimeCfg["allow_lan_access"]) && !common.ContainerMode()
 	ipv6Listen = configBool(runtimeCfg["ipv6_listen"]) && !common.ContainerMode()
+	loopbackListen = configBool(runtimeCfg["loopback_listen"]) && !common.ContainerMode()
 
 	if dirs, err := store.ListDirectories(ctx); err == nil {
 		for _, dir := range dirs {
@@ -417,7 +423,10 @@ func configuredListenAddr(port int, allowLANAccess bool, containerMode bool) str
 	if allowLANAccess || containerMode {
 		host = "0.0.0.0"
 	}
-	if ipv6Listen {
+	switch {
+	case loopbackListen:
+		host = "::1"
+	case ipv6Listen:
 		host = "::"
 	}
 	return net.JoinHostPort(host, strconv.Itoa(port))

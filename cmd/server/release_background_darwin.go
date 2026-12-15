@@ -15,11 +15,19 @@ import (
 
 const backgroundChildEnv = "JAVBOSS_BACKGROUND_CHILD"
 
+// serviceEnv marks a launchd-managed run: the job is already detached from
+// any terminal, so it must serve in the foreground instead of re-exec'ing a
+// background child (which would hide the real process from launchd).
+const serviceEnv = "JAVBOSS_SERVICE"
+
 func startReleaseInBackground(baseDir string) (bool, error) {
 	if os.Getenv(backgroundChildEnv) == "1" {
 		// Consume the marker so external tools launched by JavBoss do not inherit it.
 		_ = os.Unsetenv(backgroundChildEnv)
 		signal.Ignore(syscall.SIGHUP)
+		return false, nil
+	}
+	if os.Getenv(serviceEnv) == "1" {
 		return false, nil
 	}
 	if buildMode != "release" || common.ContainerMode() {

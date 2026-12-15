@@ -128,6 +128,7 @@ func updateConfig(c *gin.Context) {
 		InitialViewMode           string                     `json:"initial_view_mode"`
 		AllowLANAccess            *bool                      `json:"allow_lan_access"`
 		Ipv6Listen                *bool                      `json:"ipv6_listen"`
+		LoopbackListen            *bool                      `json:"loopback_listen"`
 		ProxyHost                 *string                    `json:"proxy_host"`
 		ProxyMode                 *string                    `json:"proxy_mode"`
 		ProxyPort                 *int                       `json:"proxy_port"`
@@ -410,6 +411,9 @@ func updateConfig(c *gin.Context) {
 	}
 	if req.Ipv6Listen != nil {
 		entries["ipv6_listen"] = strconv.FormatBool(*req.Ipv6Listen)
+	}
+	if req.LoopbackListen != nil {
+		entries["loopback_listen"] = strconv.FormatBool(*req.LoopbackListen)
 	}
 	if req.ProxyPort != nil {
 		port := *req.ProxyPort
