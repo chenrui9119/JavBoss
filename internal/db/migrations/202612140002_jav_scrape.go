@@ -8,7 +8,7 @@ import (
 )
 
 func init() {
-	goose.AddNamedMigrationContext("202612140001_jav_scrape.go", createScrapeTasks, irreversibleMigration)
+	goose.AddNamedMigrationContext("202612140002_jav_scrape.go", createScrapeTasks, irreversibleMigration)
 }
 
 func createScrapeTasks(ctx context.Context, tx *sql.Tx) error {
