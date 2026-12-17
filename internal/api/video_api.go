@@ -180,17 +180,17 @@ type videoJavExistingLinkRequest struct {
 }
 
 type videoJavScrapeInfoResponse struct {
-	Code         string   `json:"code"`
-	Title        string   `json:"title"`
-	Studio       string   `json:"studio"`
-	Series       string   `json:"series"`
-	ReleaseDate  string   `json:"release_date"`
-	ReleaseUnix  int64    `json:"release_unix"`
-	DurationMin  int      `json:"duration_min"`
-	Tags         []string `json:"tags"`
-	Actors       []string `json:"actors"`
-	CoverURL     string   `json:"cover_url"`
-	IsUncensored *bool    `json:"is_uncensored"`
+	Code         string              `json:"code"`
+	Title        string              `json:"title"`
+	Studio       string              `json:"studio"`
+	Series       string              `json:"series"`
+	ReleaseDate  string              `json:"release_date"`
+	ReleaseUnix  int64               `json:"release_unix"`
+	DurationMin  int                 `json:"duration_min"`
+	Tags         []string            `json:"tags"`
+	Actors       []string            `json:"actors"`
+	CoverURL     string              `json:"cover_url"`
+	IsUncensored *models.CensorState `json:"is_uncensored"`
 }
 
 type videoJavPossibleCodesResponse struct {
@@ -1012,7 +1012,7 @@ func manualVideoJavScrape(c *gin.Context) {
 		messageZH := "手动刮削信息无效"
 		messageEN := "Invalid manual scrape metadata"
 		switch err.Error() {
-		case "is_uncensored must be true, false or null":
+		case "is_uncensored must be 0, 1, 2, true, false or null":
 			messageZH = "有码状态必须为未知、有码或无码"
 			messageEN = "Censor state must be unknown, censored or uncensored"
 		case "code is required":
@@ -1111,9 +1111,9 @@ func manualScrapeRequestToJavInfo(req videoJavManualScrapeRequest) (*scrape.JavI
 	if durationMin < 0 {
 		return nil, errors.New("duration_min must be non-negative")
 	}
-	var isUncensored *bool
+	var isUncensored *models.CensorState
 	if err := json.Unmarshal(req.IsUncensored, &isUncensored); err != nil {
-		return nil, errors.New("is_uncensored must be true, false or null")
+		return nil, errors.New("is_uncensored must be 0, 1, 2, true, false or null")
 	}
 	info := &scrape.JavInfo{
 		Code:         code,

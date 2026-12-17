@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"javboss/internal/models"
 	"reflect"
 	"strings"
 	"testing"
@@ -101,30 +102,30 @@ func TestResolveJavByCodes(t *testing.T) {
 }
 
 func TestResolveJavByCodesOverlappingCandidates(t *testing.T) {
-	uncensored, censored := true, false
+	uncensored, censored := models.CensorUncensored, models.CensorCensored
 	for _, tc := range []struct {
 		name          string
 		first, second []string
-		busHits       map[string]*bool
+		busHits       map[string]*models.CensorState
 		wantCode      string
 		wantCalls     []string
 	}{
 		{
 			name:  "later censored hit wins",
 			first: []string{"ABC-123", "DEF-456"}, second: []string{"ABC-123"},
-			busHits:  map[string]*bool{"ABC-123": &uncensored, "DEF-456": &censored},
+			busHits:  map[string]*models.CensorState{"ABC-123": &uncensored, "DEF-456": &censored},
 			wantCode: "DEF-456", wantCalls: []string{"javbus ABC-123", "javbus DEF-456"},
 		},
 		{
 			name:  "uncensored candidates are queried again in their own order",
 			first: []string{"ABC-123", "DEF-456"}, second: []string{"DEF-456", "ABC-123"},
-			busHits:  map[string]*bool{"ABC-123": &uncensored, "DEF-456": &uncensored},
+			busHits:  map[string]*models.CensorState{"ABC-123": &uncensored, "DEF-456": &uncensored},
 			wantCode: "DEF-456", wantCalls: []string{"javbus ABC-123", "javbus DEF-456", "javbus DEF-456"},
 		},
 		{
 			name:  "keep original digits for uncensored lookup",
 			first: []string{"HEYZO-945"}, second: []string{"HEYZO-0945"},
-			busHits:  map[string]*bool{"HEYZO-945": &uncensored, "HEYZO-0945": &uncensored},
+			busHits:  map[string]*models.CensorState{"HEYZO-945": &uncensored, "HEYZO-0945": &uncensored},
 			wantCode: "HEYZO-0945", wantCalls: []string{"javbus HEYZO-945", "javbus HEYZO-0945"},
 		},
 		{
@@ -135,13 +136,13 @@ func TestResolveJavByCodesOverlappingCandidates(t *testing.T) {
 		{
 			name:  "avmoo miss does not skip javbus for the same code",
 			first: []string{"AP-123"}, second: []string{"AP-123"},
-			busHits:  map[string]*bool{"AP-123": &uncensored},
+			busHits:  map[string]*models.CensorState{"AP-123": &uncensored},
 			wantCode: "AP-123", wantCalls: []string{"avmoo AP-123", "javbus AP-123"},
 		},
 		{
 			name:  "uncensored rule can find a censored work",
 			first: []string{"YOGU-031"}, second: []string{"YOGU-31"},
-			busHits:  map[string]*bool{"YOGU-31": &censored},
+			busHits:  map[string]*models.CensorState{"YOGU-31": &censored},
 			wantCode: "YOGU-31", wantCalls: []string{"javbus YOGU-031", "javbus YOGU-31"},
 		},
 	} {

@@ -11,10 +11,10 @@ import (
 
 func TestEnrichUncensoredIdolsFreeJavBTFallback(t *testing.T) {
 	deps := newTestDependencies()
-	uncensored, censored := true, false
+	uncensored, censored := models.CensorUncensored, models.CensorCensored
 	for _, tc := range []struct {
 		name         string
-		state        *bool
+		state        *models.CensorState
 		missingField bool
 		fc2          bool
 		wantFilled   bool

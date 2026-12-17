@@ -2,6 +2,7 @@ package avsox
 
 import (
 	"fmt"
+	"javboss/internal/models"
 	"net/url"
 	"strings"
 
@@ -86,7 +87,7 @@ func avsoxMovieInfoFromAPI(movie *avsoxAPIMovie) *metadata.JavInfo {
 		ReleaseUnix:  parseutil.ParseDateUnix(movie.ReleaseDate),
 		DurationMin:  movie.Length,
 		CoverURL:     parseutil.ResolveURL(avsoxBaseURL, parseutil.FirstNonEmpty(movie.PosterLarge, movie.PosterSmall)),
-		IsUncensored: &isUncensored,
+		IsUncensored: models.CensorFromBool(isUncensored),
 		Provider:     metadata.ProviderAvsox,
 	}
 	if movie.Studio != nil {
@@ -168,7 +169,7 @@ func parseAvsoxMovieInfo(root *html.Node) *metadata.JavInfo {
 		DurationMin:  parseutil.ParseRuntimeMinutes(fields.Runtime),
 		Tags:         parseutil.DedupeNonEmpty(fields.Tags),
 		Actors:       parseutil.DedupeNonEmpty(fields.Actors),
-		IsUncensored: &isUncensored,
+		IsUncensored: models.CensorFromBool(isUncensored),
 		Provider:     metadata.ProviderAvsox,
 	}
 	if info.Title == "" && info.Code == "" && info.Studio == "" && info.Series == "" && info.ReleaseUnix == 0 && info.DurationMin == 0 && len(info.Tags) == 0 && len(info.Actors) == 0 {

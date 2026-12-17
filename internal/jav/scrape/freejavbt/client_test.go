@@ -142,7 +142,7 @@ func TestMovieCensorState(t *testing.T) {
 			if m == nil || m.Title != "Example" {
 				t.Fatalf("unexpected movie: %+v", m)
 			}
-			if (m.IsUncensored == nil) != (tc.want == nil) || tc.want != nil && *m.IsUncensored != *tc.want {
+			if (m.IsUncensored == nil) != (tc.want == nil) || tc.want != nil && *tc.want != m.IsUncensored.UncensoredLike() {
 				t.Fatalf("IsUncensored=%v, want %v", m.IsUncensored, tc.want)
 			}
 		})

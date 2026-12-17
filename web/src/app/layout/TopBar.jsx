@@ -589,6 +589,7 @@ export default function TopBar({
                 ['', zh('全部', 'All')],
                 ['censored', zh('有码', 'Censored')],
                 ['uncensored', zh('无码', 'Uncensored')],
+                ['decrypted', zh('破解', 'Decrypted')],
               ].map(([value, label]) => (
                 <button
                   key={value}

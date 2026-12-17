@@ -467,7 +467,7 @@ func TestManualScrapeRequestToJavInfo(t *testing.T) {
 	if info.CoverURL != "https://example.test/cover.jpg" {
 		t.Fatalf("unexpected cover url: %q", info.CoverURL)
 	}
-	if info.IsUncensored == nil || !*info.IsUncensored {
+	if info.IsUncensored == nil || !info.IsUncensored.UncensoredLike() {
 		t.Fatalf("unexpected uncensored state: %#v", info.IsUncensored)
 	}
 }
@@ -504,12 +504,12 @@ func TestManualScrapeRequestToJavInfoRequiresCoreMetadata(t *testing.T) {
 		{
 			name:    "missing censor state",
 			mutate:  func(req *videoJavManualScrapeRequest) { req.IsUncensored = nil },
-			wantErr: "is_uncensored must be true, false or null",
+			wantErr: "is_uncensored must be 0, 1, 2, true, false or null",
 		},
 		{
 			name:    "invalid censor state",
 			mutate:  func(req *videoJavManualScrapeRequest) { req.IsUncensored = json.RawMessage(`"false"`) },
-			wantErr: "is_uncensored must be true, false or null",
+			wantErr: "is_uncensored must be 0, 1, 2, true, false or null",
 		},
 		{
 			name: "missing title",

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { decodeCensorState, encodeCensorState } from '@/constants/jav'
 import { zh } from '@/utils/i18n'
 
 const CODE_PATTERN = /^[A-Z0-9_-]+$/
@@ -97,7 +98,7 @@ function infoFromBrowserExtension(data, fallbackCode = '') {
     tags: limitedTextList(data.tags),
     actors: limitedTextList(data.actors, 100),
     cover_url: safeExternalURL(data.cover_url),
-    is_uncensored: typeof data.is_uncensored === 'boolean' ? String(data.is_uncensored) : '',
+    is_uncensored: decodeCensorState(data.is_uncensored),
   }
 }
 

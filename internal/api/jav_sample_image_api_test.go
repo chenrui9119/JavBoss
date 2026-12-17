@@ -51,11 +51,11 @@ func TestResolveJavSampleImagesUsesStoredReleaseDate(t *testing.T) {
 	router := gin.New()
 	router.POST("/jav/items/:id/sample-images", resolveJavSampleImages)
 	const day = int64(1704067200)
-	uncensored, censored := true, false
+	uncensored, censored := models.CensorUncensored, models.CensorCensored
 	for _, tc := range []struct {
 		code       string
 		release    int64
-		uncensored *bool
+		uncensored *models.CensorState
 		providers  []string
 	}{
 		{"FC2_PPV_0012345", day, &uncensored, []string{"freejavbt"}},

@@ -16,10 +16,10 @@ import (
 
 func TestEnrichStudiosProviderOrder(t *testing.T) {
 	deps := newTestDependencies()
-	uncensored, censored := true, false
+	uncensored, censored := models.CensorUncensored, models.CensorCensored
 	for _, tc := range []struct {
 		name     string
-		state    *bool
+		state    *models.CensorState
 		studios  map[scrape.Provider]string
 		errors   map[scrape.Provider]error
 		want     string
@@ -97,12 +97,12 @@ func TestEnrichStudiosProviderOrder(t *testing.T) {
 			if tc.fallback {
 				wantCalls = append(wantCalls, scrape.ProviderR18Dev)
 			}
-			if tc.state != nil && *tc.state {
+			if tc.state != nil && tc.state.UncensoredLike() {
 				wantCalls = []scrape.Provider{scrape.ProviderAvsox, scrape.ProviderJavBus}
 			}
 			run := enrichCensoredStudios
 
-			if tc.state != nil && *tc.state {
+			if tc.state != nil && tc.state.UncensoredLike() {
 				run = enrichUncensoredStudios
 
 			}
@@ -231,7 +231,7 @@ func TestEnrichStudiosQueriesProvidersConcurrentlyWithoutCreatingAliases(t *test
 	if err := gdb.Create(&studio).Error; err != nil {
 		t.Fatal(err)
 	}
-	uncensored := true
+	uncensored := models.CensorUncensored
 	row := models.Jav{ReleaseUnix: testReleaseUnix, Code: "STUDIO-001", IsUncensored: &uncensored}
 	if err := gdb.Create(&row).Error; err != nil {
 		t.Fatal(err)

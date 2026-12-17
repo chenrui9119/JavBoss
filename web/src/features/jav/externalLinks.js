@@ -1,3 +1,4 @@
+import { decodeCensorState, encodeCensorState } from '@/constants/jav'
 export const EXTERNAL_LINK_GROUPS = ['censored', 'uncensored']
 export const MAX_CUSTOM_SITES = 20
 export const MAX_ICON_BYTES = 256 * 1024
@@ -185,7 +186,8 @@ let cachedConfig
 export function buildExternalLinks(raw, item) {
   const code = String(item?.code || '').trim()
   if (!code) return []
-  const group = item?.is_uncensored === true ? 'uncensored' : 'censored'
+  const state = decodeCensorState(item?.is_uncensored)
+  const group = state === 'uncensored' || state === 'decrypted' ? 'uncensored' : 'censored'
   // Icons live in this JSON value. Parse it once across all cards, rather than
   // decoding the same uploaded images again for every card and hover update.
   if (!cachedConfig || cachedRaw !== raw || typeof raw === 'object') {

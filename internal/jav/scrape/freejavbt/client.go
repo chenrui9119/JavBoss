@@ -4,6 +4,7 @@ package freejavbt
 import (
 	"context"
 	"fmt"
+	"javboss/internal/models"
 	"net/http"
 	"net/url"
 	"path"
@@ -91,7 +92,7 @@ func parseMovie(doc *goquery.Document, number, code string) *metadata.JavInfo {
 		Provider:     metadata.ProviderFreeJavBT,
 		Code:         code,
 		Title:        title,
-		IsUncensored: parseCensorState(rows, strings.HasPrefix(code, "FC2-PPV-")),
+		IsUncensored: models.CensorFromBoolPtr(parseCensorState(rows, strings.HasPrefix(code, "FC2-PPV-"))),
 		Actors:       parseutil.DedupeNonEmpty(htmlutil.SelectionTexts(actresses)),
 		Tags:         parseutil.DedupeNonEmpty(htmlutil.SelectionTexts(rows.Find("a.btn-danger"))),
 		Series:       htmlutil.CleanSelectionText(doc.Find("div.series a").First()),

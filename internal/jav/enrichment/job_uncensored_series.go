@@ -20,7 +20,7 @@ func EnrichUncensoredSeries(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if item.IsUncensored == nil || !*item.IsUncensored {
+		if item.IsUncensored == nil || !item.IsUncensored.UncensoredLike() {
 			continue
 		}
 		if err := fillStandaloneSeries(ctx, item, scrape.LookupJavByCodeAndDate); err != nil {

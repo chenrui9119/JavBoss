@@ -85,7 +85,7 @@ func TestParseAvsoxMovieInfoFromFixture(t *testing.T) {
 	if info.Provider != metadata.ProviderAvsox {
 		t.Fatalf("unexpected provider: %s", info.Provider.String())
 	}
-	if info.IsUncensored == nil || !*info.IsUncensored {
+	if info.IsUncensored == nil || !info.IsUncensored.UncensoredLike() {
 		t.Fatal("expected avsox info to be marked uncensored")
 	}
 	if info.Code != "030919_047" {
@@ -174,7 +174,7 @@ func TestAvsoxMovieInfoFromAPI(t *testing.T) {
 	if info.Provider != metadata.ProviderAvsox {
 		t.Fatalf("unexpected provider: %s", info.Provider.String())
 	}
-	if info.IsUncensored == nil || !*info.IsUncensored {
+	if info.IsUncensored == nil || !info.IsUncensored.UncensoredLike() {
 		t.Fatal("expected avsox info to be marked uncensored")
 	}
 	if info.Code != "030919_047" {

@@ -429,5 +429,27 @@ export function normalizeJavActorCounts(values) {
 }
 
 export function normalizeJavMovieType(value) {
-  return ['censored', 'uncensored', 'unknown'].includes(value) ? value : ''
+  return ['censored', 'uncensored', 'decrypted', 'unknown'].includes(value) ? value : ''
+}
+
+// decodeCensorState maps the wire value (true/false/0/1/2/null) onto the UI enum.
+export function decodeCensorState(value) {
+  if (value === true || value === 1) return 'uncensored'
+  if (value === 2) return 'decrypted'
+  if (value === false || value === 0) return 'censored'
+  return ''
+}
+
+// encodeCensorState is the inverse; unknown maps to null (explicit reset).
+export function encodeCensorState(state) {
+  if (state === 'uncensored') return 1
+  if (state === 'decrypted') return 2
+  if (state === 'censored') return 0
+  return null
+}
+
+// isUncensoredLike covers both native uncensored and decrypted releases.
+export function isUncensoredLike(value) {
+  const s = decodeCensorState(value)
+  return s === 'uncensored' || s === 'decrypted'
 }

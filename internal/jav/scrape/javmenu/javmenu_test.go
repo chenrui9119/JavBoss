@@ -187,7 +187,7 @@ func TestJavMenuCensorState(t *testing.T) {
 			if info == nil {
 				t.Fatal("missing movie")
 			}
-			if (info.IsUncensored == nil) != (tc.want == nil) || tc.want != nil && *info.IsUncensored != *tc.want {
+			if (info.IsUncensored == nil) != (tc.want == nil) || tc.want != nil && *tc.want != info.IsUncensored.UncensoredLike() {
 				t.Fatalf("IsUncensored=%v, want %v", info.IsUncensored, tc.want)
 			}
 		})

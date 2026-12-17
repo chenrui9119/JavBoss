@@ -1,5 +1,7 @@
 package metadata
 
+import "javboss/internal/models"
+
 // JavInfo holds basic metadata extracted from a JAV metadata provider.
 type JavInfo struct {
 	Title        string
@@ -14,7 +16,7 @@ type JavInfo struct {
 	Actors       []string
 	CoverURL     string
 	SampleImages []SampleImage
-	IsUncensored *bool `json:",omitempty"`
+	IsUncensored *models.CensorState `json:",omitempty"`
 	Provider     Provider
 }
 

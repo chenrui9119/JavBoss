@@ -89,7 +89,7 @@ func TestUpdateJavEditDraft(t *testing.T) {
 			if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
 				t.Fatal(err)
 			}
-			if result.Code != item.Code || result.Title != "Updated" || result.IsUncensored == nil || *result.IsUncensored ||
+			if result.Code != item.Code || result.Title != "Updated" || result.IsUncensored == nil || *result.IsUncensored != models.CensorCensored ||
 				result.Studio == nil || result.Studio.Name != "Studio" || result.Series == nil || result.Series.Name != "Series" ||
 				len(result.Idols) != 2 || len(result.Tags) != 4 {
 				t.Fatalf("unexpected response: %s", recorder.Body.String())
@@ -145,9 +145,9 @@ func TestUpdateJavMovieType(t *testing.T) {
 	for _, tc := range []struct {
 		name, body, want string
 	}{
-		{"uncensored", `{"is_uncensored":true}`, "true"},
-		{"unrelated edit", `{"title":"Another title"}`, "true"},
-		{"censored", `{"is_uncensored":false}`, "false"},
+		{"uncensored", `{"is_uncensored":true}`, "1"},
+		{"unrelated edit", `{"title":"Another title"}`, "1"},
+		{"censored", `{"is_uncensored":false}`, "0"},
 		{"unknown", `{"is_uncensored":null}`, "null"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

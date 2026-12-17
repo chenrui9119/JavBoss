@@ -78,7 +78,7 @@ func TestJavDBAPILookup(t *testing.T) {
 	if !reflect.DeepEqual(info.Actors, []string{"Actress"}) || !reflect.DeepEqual(info.Tags, []string{"Tag"}) {
 		t.Fatalf("bad names: %+v", info)
 	}
-	if info.IsUncensored == nil || *info.IsUncensored {
+	if info.IsUncensored == nil || info.IsUncensored.UncensoredLike() {
 		t.Fatal("explicit censored state lost")
 	}
 	if len(info.SampleImages) != 2 || info.SampleImages[0].DetailURL != "https://images.test/full.jpg" || info.SampleImages[1].ThumbnailURL != "https://images.test/only.jpg" {

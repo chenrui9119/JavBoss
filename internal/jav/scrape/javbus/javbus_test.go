@@ -315,7 +315,7 @@ func TestParseJavBusUncensoredFromFixture(t *testing.T) {
 	if info.Code != "051526-001" {
 		t.Fatalf("unexpected code: %q", info.Code)
 	}
-	if info.IsUncensored == nil || !*info.IsUncensored {
+	if info.IsUncensored == nil || !info.IsUncensored.UncensoredLike() {
 		t.Fatal("expected uncensored javbus page")
 	}
 }
@@ -363,7 +363,7 @@ func TestParseJavBusUncensoredUsesProducerAsStudio(t *testing.T) {
 				t.Fatal(err)
 			}
 			info := parseDocument(doc)
-			if info == nil || info.Code != "092326_001" || info.IsUncensored == nil || !*info.IsUncensored || info.Studio != tc.want {
+			if info == nil || info.Code != "092326_001" || info.IsUncensored == nil || !info.IsUncensored.UncensoredLike() || info.Studio != tc.want {
 				t.Fatalf("info=%+v, want uncensored studio=%q", info, tc.want)
 			}
 		})

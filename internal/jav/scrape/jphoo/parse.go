@@ -3,6 +3,7 @@ package jphoo
 import (
 	"encoding/json"
 	"fmt"
+	"javboss/internal/models"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -75,10 +76,10 @@ func parseMovie(doc *goquery.Document, pageURL, code string) (*metadata.JavInfo,
 		switch strings.TrimSpace(badge.Text()) {
 		case "有码", "有碼":
 			value := false
-			info.IsUncensored = &value
+			info.IsUncensored = models.CensorFromBool(value)
 		case "无码", "無碼":
 			value := true
-			info.IsUncensored = &value
+			info.IsUncensored = models.CensorFromBool(value)
 		}
 	})
 	seen := make(map[string]struct{})

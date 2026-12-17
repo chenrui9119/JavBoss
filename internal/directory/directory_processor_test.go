@@ -164,7 +164,7 @@ func TestProcessJavItemOrganizesAndWritesJellyfinSidecars(t *testing.T) {
 	writeTestFile(t, filepath.Join(root, videoName), []byte("video"))
 	writePortraitTestCover(t, coverDir, ".jpg")
 
-	uncensored := true
+	uncensored := models.CensorUncensored
 	item := models.Jav{
 		Code:         "IPX-001",
 		Title:        "测试标题",
