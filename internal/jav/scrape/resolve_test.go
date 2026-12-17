@@ -24,12 +24,17 @@ func TestResolveJavByCodes(t *testing.T) {
 	third := attempt{ProviderJavBus, "STARS-001"}
 	fourth := attempt{ProviderAvmoo, "STARS-001"}
 	fifth := attempt{ProviderJavBus, "123456_001"}
-	sixth := attempt{ProviderAvsox, "123456_001"}
-	seventh := attempt{ProviderJavBus, "123456_002"}
-	eighth := attempt{ProviderAvsox, "123456_002"}
+	sixth := attempt{ProviderJavDB, "123456_001"}
+	seventh := attempt{ProviderJavDatabase, "123456_001"}
+	eighth := attempt{ProviderAvsox, "123456_001"}
+	ninth := attempt{ProviderJavBus, "123456_002"}
+	tenth := attempt{ProviderJavDB, "123456_002"}
+	eleventh := attempt{ProviderJavDatabase, "123456_002"}
+	twelfth := attempt{ProviderAvsox, "123456_002"}
 	fc2 := attempt{ProviderAirAV, "FC2-PPV-1234567"}
+	fc2Free := attempt{ProviderFreeJavBT, fc2.code}
 	fc2Fallback := attempt{ProviderAvsox, fc2.code}
-	all := []attempt{first, second, third, fourth, fifth, sixth, seventh, eighth, fc2, {ProviderFreeJavBT, fc2.code}, fc2Fallback}
+	all := []attempt{first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, fc2, fc2Free, fc2Fallback}
 	for _, tc := range []struct {
 		name       string
 		hit        attempt
@@ -41,21 +46,21 @@ func TestResolveJavByCodes(t *testing.T) {
 		{name: "first hit stops all lookups", hit: first, wantCalls: all[:1]},
 		{name: "provider fallback", hit: second, wantCalls: all[:2]},
 		{name: "censored candidates first", hit: fourth, wantCalls: all[:4]},
-		{name: "uncensored candidates try javbus before avsox", hit: sixth, wantCalls: all[:6]},
-		{name: "uncensored hit skips fc2", hit: eighth, wantCalls: all[:8]},
-		{name: "fc2 follows all censored and uncensored misses", hit: fc2, wantCalls: all[:9]},
-		{name: "fc2 hit supersedes earlier failures", hit: fc2Fallback, errors: map[attempt]error{first: requestErr, sixth: secondErr}, wantCalls: all},
+		{name: "uncensored candidates try javbus before avsox", hit: eighth, wantCalls: all[:8]},
+		{name: "uncensored hit skips fc2", hit: twelfth, wantCalls: all[:12]},
+		{name: "fc2 follows all censored and uncensored misses", hit: fc2, wantCalls: all[:13]},
+		{name: "fc2 hit supersedes earlier failures", hit: fc2Fallback, errors: map[attempt]error{first: requestErr, twelfth: secondErr}, wantCalls: all},
 		{name: "request failure falls back", hit: second, errors: map[attempt]error{first: requestErr}, wantCalls: all[:2]},
 		{name: "empty result falls back", empty: first, hit: second, wantCalls: all[:2]},
 		{name: "all not found", wantCalls: all, wantErrors: []error{ErrNotFound}},
-		{name: "request failures retained", errors: map[attempt]error{first: requestErr, sixth: secondErr}, wantCalls: all, wantErrors: []error{requestErr, secondErr}},
+		{name: "request failures retained", errors: map[attempt]error{first: requestErr, twelfth: secondErr}, wantCalls: all, wantErrors: []error{requestErr, secondErr}},
 		{name: "provider timeout falls back", errors: map[attempt]error{first: context.DeadlineExceeded}, hit: second, wantCalls: all[:2]},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var calls []attempt
 			providers := make(map[Provider]any)
 			want := &JavInfo{Code: tc.hit.code, Provider: tc.hit.provider, Title: "matched"}
-			for _, provider := range []Provider{ProviderJavMenu, ProviderJavBus, ProviderAvmoo, ProviderAirAV, ProviderFreeJavBT, ProviderAvsox} {
+			for _, provider := range []Provider{ProviderJavMenu, ProviderJavBus, ProviderAvmoo, ProviderAirAV, ProviderFreeJavBT, ProviderAvsox, ProviderJavDB, ProviderJavDatabase} {
 				providers[provider] = movieLookupFunc(func(ctx context.Context, code string) (*JavInfo, error) {
 					call := attempt{provider, code}
 					calls = append(calls, call)
@@ -272,7 +277,7 @@ func TestProvidersForCode(t *testing.T) {
 			name:  "uncensored ignores censored prefix rules",
 			group: uncensoredGroup,
 			code:  "AP-001",
-			want:  []Provider{ProviderJavBus, ProviderAvsox},
+			want:  []Provider{ProviderJavBus, ProviderJavDB, ProviderJavDatabase, ProviderAvsox},
 		},
 		{
 			name: "gana uses javmenu then javbus",
@@ -292,7 +297,7 @@ func TestProvidersForCode(t *testing.T) {
 		{
 			name: "other uses javbus",
 			code: "IPX-228",
-			want: []Provider{ProviderJavBus},
+			want: []Provider{ProviderJavBus, ProviderJavDB, ProviderJavDatabase},
 		},
 	}
 	for _, tt := range tests {
