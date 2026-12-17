@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"javboss/internal/models"
 	"net/http"
 	"os"
 	"reflect"
@@ -292,8 +293,8 @@ func TestParseMovie(t *testing.T) {
 func TestOptionalMovieFields(t *testing.T) {
 	for _, tc := range []struct {
 		badge string
-		want  *bool
-	}{{"有碼", boolPointer(false)}, {"無碼", boolPointer(true)}, {"欧美", nil}} {
+		want  *models.CensorState
+	}{{"有碼", models.CensorFromBool(false)}, {"無碼", models.CensorFromBool(true)}, {"欧美", nil}} {
 		body := `<script type="application/ld+json">{"@type":"Movie","identifier":"TEST-001","name":"Title"}</script><main><article><div><header><h1><span aria-hidden="true"><span>` + tc.badge + `</span></span></h1></header></div></article></main>`
 		doc, _ := goquery.NewDocumentFromReader(strings.NewReader(body))
 		info, err := parseMovie(doc, DefaultBaseURL+"/zh-TW/works/1", "TEST-001")

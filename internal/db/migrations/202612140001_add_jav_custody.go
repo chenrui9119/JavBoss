@@ -16,5 +16,5 @@ func init() {
 }
 
 func addJavCustody(ctx context.Context, tx *sql.Tx) error {
-	return addColumnIfMissing(ctx, tx, "jav", "custody", "integer NOT NULL DEFAULT 0")
+	return addColumnIfMissing(ctx, tx, "jav", "custody", "numeric NOT NULL DEFAULT 0")
 }

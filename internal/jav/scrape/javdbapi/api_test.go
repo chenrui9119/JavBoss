@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"javboss/internal/models"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -253,11 +254,11 @@ func TestJavDBAPIProviderIdentity(t *testing.T) {
 }
 
 func TestJavDBAPIUncensoredFromDetailType(t *testing.T) {
-	censored, uncensored := false, true
+	censored, uncensored := models.CensorCensored, models.CensorUncensored
 	for _, tc := range []struct {
 		name      string
 		typeField string
-		want      *bool
+		want      *models.CensorState
 	}{
 		{"censored", `,"type":0`, &censored},
 		{"uncensored", `,"type":1`, &uncensored},

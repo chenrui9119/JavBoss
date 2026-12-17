@@ -32,7 +32,9 @@ func findJavDBSearchResultURL(root *html.Node, code, pageURL string) string {
 
 func findSingleJavDBSearchResultURL(root *html.Node, code, pageURL string) string {
 	urls := findJavDBSearchResultURLs(root, code, pageURL)
-	if len(urls) == 0 {
+	// Ambiguity (multiple distinct-detail matches for one normalized code)
+	// yields "" so callers fall back to the search page instead of guessing.
+	if len(urls) != 1 {
 		return ""
 	}
 	return urls[0]
