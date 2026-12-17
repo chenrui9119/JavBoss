@@ -892,9 +892,12 @@ func makeJellyfinNFO(item *models.Jav) jellyfinNFO {
 		result.Genres = append(result.Genres, name)
 	}
 	if item.IsUncensored != nil {
-		if *item.IsUncensored {
+		switch *item.IsUncensored {
+		case models.CensorUncensored:
 			result.Tags = append(result.Tags, "无码")
-		} else {
+		case models.CensorDecrypted:
+			result.Tags = append(result.Tags, "破解")
+		default:
 			result.Tags = append(result.Tags, "有码")
 		}
 	}

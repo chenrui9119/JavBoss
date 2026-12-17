@@ -32,10 +32,10 @@ func TestEnrichSeriesOnlyFillsMissingField(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			uncensored, censored := true, false
+			uncensored, censored := models.CensorUncensored, models.CensorCensored
 			cases := []struct {
 				code                            string
-				state                           *bool
+				state                           *models.CensorState
 				hasSeries, hasIdols, hasEnglish bool
 				info                            *scrape.JavInfo
 				wantSeries, wantIdol            string
@@ -56,7 +56,7 @@ func TestEnrichSeriesOnlyFillsMissingField(t *testing.T) {
 			var wantKeys []string
 			var rows []models.Jav
 			for _, tc := range cases {
-				eligible := (tc.state != nil && *tc.state) == task.uncensored
+				eligible := (tc.state != nil && tc.state.UncensoredLike()) == task.uncensored
 				row := models.Jav{ReleaseUnix: testReleaseUnix, Code: tc.code, Title: "Original title", ZhTitle: "Original Chinese title", StudioID: &studio.ID, IsUncensored: tc.state}
 				if tc.hasSeries {
 					row.SeriesID = &series.ID

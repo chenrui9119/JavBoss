@@ -26,7 +26,7 @@ import {
   ScreenshotEmptyHint,
   ScreenshotPreviewModal,
 } from '@/features/video/components/VideoScreenshotsModal'
-import { isUserJavTag } from '@/constants/jav'
+import { isUserJavTag, decodeCensorState } from '@/constants/jav'
 import { getVideoDisplayName } from '@/utils/display'
 import { getIdolDisplayName } from '@/utils/javIdol'
 import { zh } from '@/utils/i18n'
@@ -670,15 +670,15 @@ export default function JavDetailModal({
       content: (
         <div className="flex flex-wrap items-center gap-2">
           <span>{code || zh('未知', 'Unknown')}</span>
-          {typeof item?.is_uncensored === 'boolean' ? (
+          {decodeCensorState(item?.is_uncensored) ? (
             <span
-              className={`rounded px-2 py-0.5 text-xs font-medium ${
-                item.is_uncensored
-                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300'
-                  : 'bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300'
-              }`}
+              className={`rounded px-2 py-0.5 text-xs font-medium ${{
+                uncensored: 'bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300',
+                decrypted: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
+                censored: 'bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300',
+              }[decodeCensorState(item?.is_uncensored)]}`}
             >
-              {item.is_uncensored ? zh('无码', 'Uncensored') : zh('有码', 'Censored')}
+              {{ uncensored: zh('无码', 'Uncensored'), decrypted: zh('破解', 'Decrypted'), censored: zh('有码', 'Censored') }[decodeCensorState(item?.is_uncensored)]}
             </span>
           ) : null}
         </div>

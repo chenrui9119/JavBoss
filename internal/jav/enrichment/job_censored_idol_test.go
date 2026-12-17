@@ -25,7 +25,7 @@ func TestEnrichCensoredIdolsFallsBackOnlyForMatchingMovieWithoutActors(t *testin
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gdb := openEnrichmentTestDB(newTestDependencies(), t)
-			censored := false
+			censored := models.CensorCensored
 			rows := []models.Jav{{ReleaseUnix: testReleaseUnix, Code: "EMPTY-001", IsUncensored: &censored}, {ReleaseUnix: testReleaseUnix, Code: " HIT-001 ", IsUncensored: &censored}}
 			if err := gdb.Create(&rows).Error; err != nil {
 				t.Fatal(err)

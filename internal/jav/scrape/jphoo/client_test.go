@@ -281,7 +281,7 @@ func TestParseMovie(t *testing.T) {
 	if info.Title != "作品タイトル" || info.ZhTitle != "" || info.Studio != "メーカー" || info.Series != "シリーズ" || info.DurationMin != 124 || info.ReleaseUnix != time.Date(2012, 11, 29, 0, 0, 0, 0, time.UTC).Unix() {
 		t.Fatalf("info=%+v", info)
 	}
-	if info.IsUncensored == nil || *info.IsUncensored || !reflect.DeepEqual(info.Tags, []string{"高清", "獨占配信"}) || !reflect.DeepEqual(info.Actors, []string{"濑名步（広瀬藍子）"}) {
+	if info.IsUncensored == nil || info.IsUncensored.UncensoredLike() || !reflect.DeepEqual(info.Tags, []string{"高清", "獨占配信"}) || !reflect.DeepEqual(info.Actors, []string{"濑名步（広瀬藍子）"}) {
 		t.Fatalf("info=%+v", info)
 	}
 	if info.CoverURL != "https://imagendjll2c.dalicdn.com/censored/2012/MUM/047/poster.webp" || len(info.SampleImages) != 2 || info.SampleImages[1].DetailURL != DefaultBaseURL+"/images/2.webp" {

@@ -375,7 +375,7 @@ func lookupJavSampleImagesByProvider(
 	if isFC2 {
 		code = fc2
 		providers = []scrape.Provider{scrape.ProviderFreeJavBT}
-	} else if item.IsUncensored != nil && *item.IsUncensored {
+	} else if item.IsUncensored != nil && item.IsUncensored.UncensoredLike() {
 		providers = []scrape.Provider{scrape.ProviderJavBus, scrape.ProviderJavMenu}
 	}
 	if refresh && !isFC2 {
@@ -700,7 +700,7 @@ func updateJavItem(c *gin.Context) {
 	}
 
 	// An omitted type keeps the current value. Explicit null resets it to unknown.
-	var isUncensored *bool
+	var isUncensored *models.CensorState
 	if req.IsUncensored != nil {
 		if err := json.Unmarshal(req.IsUncensored, &isUncensored); err != nil {
 			respondLocalizedError(c, http.StatusBadRequest, "影片类型无效", "Invalid movie type")

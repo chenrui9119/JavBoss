@@ -1,4 +1,5 @@
 import BrowserScrapePanel from '@/features/jav/components/BrowserScrapePanel'
+import { decodeCensorState, encodeCensorState } from '@/constants/jav'
 import Tooltip from '@/shared/ui/Tooltip'
 import { useEffect, useState } from 'react'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
@@ -129,7 +130,7 @@ function initialManualInfo(video) {
 
 function manualPayload(info) {
   const duration = String(info.duration_min || '').trim()
-  const state = String(info.is_uncensored ?? '')
+  const state = decodeCensorState(info.is_uncensored)
   return {
     code: String(info.code || '')
       .trim()
@@ -142,7 +143,7 @@ function manualPayload(info) {
     tags: textToList(info.tags_text),
     actors: textToList(info.actors_text),
     cover_url: String(info.cover_url || '').trim(),
-    is_uncensored: state === '' ? null : state === 'true',
+    is_uncensored: encodeCensorState(state),
   }
 }
 
@@ -635,8 +636,9 @@ export default function VideoScrapeSettingsModal({
                     className="form-field w-full rounded border px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-50"
                   >
                     <option value="">{zh('未知', 'Unknown')}</option>
-                    <option value="false">{zh('有码', 'Censored')}</option>
-                    <option value="true">{zh('无码', 'Uncensored')}</option>
+                    <option value="censored">{zh('有码', 'Censored')}</option>
+                    <option value="uncensored">{zh('无码', 'Uncensored')}</option>
+                    <option value="decrypted">{zh('破解', 'Decrypted')}</option>
                   </select>
                 </div>
               </div>

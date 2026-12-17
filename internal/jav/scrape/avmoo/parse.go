@@ -1,6 +1,7 @@
 package avmoo
 
 import (
+	"javboss/internal/models"
 	"regexp"
 	"strings"
 
@@ -82,7 +83,7 @@ func avmooMovieInfoFromAPI(movie *avmooAPIMovie) *metadata.JavInfo {
 			movie.SampleLarge,
 			avmooBaseURL,
 		),
-		IsUncensored: &isUncensored,
+		IsUncensored: models.CensorFromBool(isUncensored),
 		Provider:     metadata.ProviderAvmoo,
 	}
 	if movie.Series != nil {
@@ -156,7 +157,7 @@ func parseAvmooMovieInfo(root *html.Node) *metadata.JavInfo {
 		Actors:       parseutil.DedupeNonEmpty(fields.Actors),
 		CoverURL:     avshared.ParseCoverURL(root, ""),
 		SampleImages: parseutil.ParseSampleImages(root, ""),
-		IsUncensored: &isUncensored,
+		IsUncensored: models.CensorFromBool(isUncensored),
 		Provider:     metadata.ProviderAvmoo,
 	}
 	if info.Title == "" && info.Code == "" && info.Series == "" && info.ReleaseUnix == 0 && info.DurationMin == 0 && len(info.Tags) == 0 && len(info.Actors) == 0 {

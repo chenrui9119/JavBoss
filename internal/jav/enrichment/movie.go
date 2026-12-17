@@ -18,7 +18,7 @@ func FillMovie(ctx context.Context, item db.JavEnrichmentItem, field string) (ma
 }
 
 func fillMovie(ctx context.Context, item db.JavEnrichmentItem, field string, lookup movieLookup) (map[string]any, error) {
-	unc := item.IsUncensored != nil && *item.IsUncensored
+	unc := item.IsUncensored != nil && item.IsUncensored.UncensoredLike()
 	code := strings.TrimSpace(item.Code)
 	if code == "" || item.ReleaseUnix <= 0 {
 		return nil, nil

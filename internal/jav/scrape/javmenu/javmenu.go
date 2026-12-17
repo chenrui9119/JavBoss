@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"javboss/internal/models"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -194,7 +195,7 @@ func parseJavMenuMovieInfo(root *html.Node, detailURL string) *metadata.JavInfo 
 		CoverURL:     parseJavMenuCoverURL(root, detailURL),
 		SampleImages: parseutil.ParseSampleImages(root, detailURL),
 		Provider:     metadata.ProviderJavMenu,
-		IsUncensored: parseutil.CensorStateFromLinks(htmlutil.DocumentSelection(cardBody)),
+		IsUncensored: models.CensorFromBoolPtr(parseutil.CensorStateFromLinks(htmlutil.DocumentSelection(cardBody))),
 	}
 	if info.Title == "" && info.Code == "" && info.Studio == "" && info.Series == "" && info.ReleaseUnix == 0 && info.DurationMin == 0 && len(info.Tags) == 0 && len(info.Actors) == 0 {
 		return nil

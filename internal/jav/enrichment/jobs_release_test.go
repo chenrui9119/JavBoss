@@ -11,7 +11,7 @@ import (
 
 func TestEnrichmentRequiresMatchingReleaseAcrossProviders(t *testing.T) {
 	gdb := openEnrichmentTestDB(newTestDependencies(), t)
-	uncensored := true
+	uncensored := models.CensorUncensored
 	rows := []models.Jav{
 		{Code: "NO-DATE"},
 		{Code: "IDOL-FALLBACK", ReleaseUnix: testReleaseUnix, IsUncensored: &uncensored},

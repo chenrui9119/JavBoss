@@ -41,7 +41,7 @@ func (c *MetadataClient) ResolveJavByCodes(ctx context.Context, candidates util.
 				}
 				continue
 			}
-			if info == nil || (group == censoredGroup && info.IsUncensored != nil && *info.IsUncensored) {
+			if info == nil || (group == censoredGroup && info.IsUncensored != nil && info.IsUncensored.UncensoredLike()) {
 				continue
 			}
 			return info, nil

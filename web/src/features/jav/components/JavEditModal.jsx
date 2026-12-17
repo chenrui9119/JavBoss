@@ -25,7 +25,7 @@ import {
   JavEditOptionStatus,
   javEditWorkCountLabel,
 } from '@/features/jav/components/JavEditorFields'
-import { isUserJavTag } from '@/constants/jav'
+import { isUserJavTag, decodeCensorState, encodeCensorState } from '@/constants/jav'
 import { getJavTagDisplayName } from '@/utils/javTag'
 import BrowserScrapePanel from '@/features/jav/components/BrowserScrapePanel'
 import {
@@ -81,7 +81,7 @@ function JavEditForm({
   const [title, setTitle] = useState('')
   const [zhTitle, setZhTitle] = useState('')
   const [refreshedTitle, setRefreshedTitle] = useState(null)
-  const originalMovieType = String(item?.is_uncensored ?? '')
+  const originalMovieType = decodeCensorState(item?.is_uncensored)
   const [movieType, setMovieType] = useState(originalMovieType)
   const [coverUrl, setCoverUrl] = useState('')
   const [selectedTagIds, setSelectedTagIds] = useState([])
@@ -497,7 +497,7 @@ function JavEditForm({
           ? { series_name: series.names[0] }
           : { series_id: series.ids[0] || 0 }),
         ...(movieType !== originalMovieType
-          ? { is_uncensored: movieType === '' ? null : movieType === 'true' }
+          ? { is_uncensored: encodeCensorState(movieType) }
           : {}),
         release_date: releaseDate,
         duration_min: duration,
@@ -753,8 +753,9 @@ function JavEditForm({
               disabled={saving}
               onChange={(event) => setMovieType(event.target.value)}
             >
-              <option value="true">{zh('无码', 'Uncensored')}</option>
-              <option value="false">{zh('有码', 'Censored')}</option>
+              <option value="uncensored">{zh('无码', 'Uncensored')}</option>
+              <option value="decrypted">{zh('破解', 'Decrypted')}</option>
+              <option value="censored">{zh('有码', 'Censored')}</option>
               <option value="">{zh('未知', 'Unknown')}</option>
             </select>
           </label>

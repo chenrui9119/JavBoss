@@ -20,7 +20,7 @@ func EnrichUncensoredIdols(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if item.IsUncensored == nil || !*item.IsUncensored {
+		if item.IsUncensored == nil || !item.IsUncensored.UncensoredLike() {
 			continue
 		}
 		if _, err := fillMovie(ctx, item, "idols", scrape.LookupJavByCodeAndDate); err != nil {

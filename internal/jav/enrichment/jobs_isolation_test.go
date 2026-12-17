@@ -63,7 +63,7 @@ func TestSlowUncensoredProviderDoesNotBlockCensoredEnrichment(t *testing.T) {
 	} {
 		t.Run(task.name, func(t *testing.T) {
 			gdb := openEnrichmentTestDB(deps, t)
-			uncensored, censored := true, false
+			uncensored, censored := models.CensorUncensored, models.CensorCensored
 			rows := []models.Jav{
 				{ReleaseUnix: testReleaseUnix, Code: "UNC-001", IsUncensored: &uncensored},
 				{ReleaseUnix: testReleaseUnix, Code: "CEN-001", IsUncensored: &censored},

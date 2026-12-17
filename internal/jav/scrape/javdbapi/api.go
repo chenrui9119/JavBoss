@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"javboss/internal/models"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -344,7 +345,7 @@ func (p *JavDBAPIClient) LookupJavByCode(ctx context.Context, code string, relea
 	// Only explicit censored/uncensored zones determine this field.
 	if movie.Type == "0" || movie.Type == "1" {
 		uncensored := movie.Type == "1"
-		info.IsUncensored = &uncensored
+		info.IsUncensored = models.CensorFromBool(uncensored)
 	}
 	return info, nil
 }

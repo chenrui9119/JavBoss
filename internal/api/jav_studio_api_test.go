@@ -26,10 +26,10 @@ func TestStudioMovieTypeFilter(t *testing.T) {
 	create(&dir)
 	studios := []models.JavStudio{{Name: "Both"}, {Name: "Censored"}, {Name: "Uncensored"}, {Name: "Unknown"}}
 	create(&studios)
-	yes, no := true, false
+	yes, no := models.CensorUncensored, models.CensorCensored
 	for i, work := range []struct {
 		studio     int
-		uncensored *bool
+		uncensored *models.CensorState
 	}{{0, &yes}, {0, &no}, {0, nil}, {1, &no}, {2, &yes}, {3, nil}} {
 		code := fmt.Sprintf("TEST-%03d", i)
 		movie := models.Jav{Code: code, StudioID: &studios[work.studio].ID, IsUncensored: work.uncensored}

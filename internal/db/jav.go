@@ -38,12 +38,12 @@ type JavTagOrganizeResult struct {
 
 // JavPrefixSummary represents an aggregated JAV code prefix.
 type JavPrefixSummary struct {
-	Prefix       string `json:"prefix"`
-	StudioID     *int64 `json:"studio_id"`
-	StudioName   string `json:"studio_name"`
-	IsUncensored *bool  `json:"is_uncensored"`
-	WorkCount    int64  `json:"work_count"`
-	SampleCode   string `json:"sample_code"`
+	Prefix       string              `json:"prefix"`
+	StudioID     *int64              `json:"studio_id"`
+	StudioName   string              `json:"studio_name"`
+	IsUncensored *models.CensorState `json:"is_uncensored"`
+	WorkCount    int64               `json:"work_count"`
+	SampleCode   string              `json:"sample_code"`
 }
 
 // JavStudioCodePrefixSummary represents a code prefix attached to a studio.
@@ -98,7 +98,7 @@ type JavUpdateInput struct {
 	IdolNames         []string
 	ScrapedTagNames   []string
 	UserTagNames      []string
-	IsUncensored      *bool
+	IsUncensored      *models.CensorState
 	ClearMovieType    bool
 	Title             *string
 	ZhTitle           *string
@@ -136,12 +136,12 @@ type JavStudioUpdateInput struct {
 
 // JavEnrichmentItem contains a JAV row that needs metadata backfill.
 type JavEnrichmentItem struct {
-	ID           int64  `gorm:"column:id"`
-	Code         string `gorm:"column:code"`
-	ReleaseUnix  int64  `gorm:"column:release_unix"`
-	StudioID     *int64 `gorm:"column:studio_id"`
-	SeriesID     *int64 `gorm:"column:series_id"`
-	IsUncensored *bool  `gorm:"column:is_uncensored"`
+	ID           int64               `gorm:"column:id"`
+	Code         string              `gorm:"column:code"`
+	ReleaseUnix  int64               `gorm:"column:release_unix"`
+	StudioID     *int64              `gorm:"column:studio_id"`
+	SeriesID     *int64              `gorm:"column:series_id"`
+	IsUncensored *models.CensorState `gorm:"column:is_uncensored"`
 }
 
 // sameMovie guards against edits made while a provider request was in flight.
@@ -503,7 +503,7 @@ func (store *Store) UpdateJav(ctx context.Context, javID int64, input JavUpdateI
 			updates["custody"] = *input.Custody
 		}
 		if input.IsUncensored != nil {
-			updates["is_uncensored"] = *input.IsUncensored
+			updates["is_uncensored"] = int8(*input.IsUncensored)
 		} else if input.ClearMovieType {
 			updates["is_uncensored"] = nil
 		}
@@ -1303,6 +1303,8 @@ func (store *Store) buildJavFilter(ctx context.Context, idolIDs []int64, tagIDs 
 		q = q.Where("jav.is_uncensored = ?", false)
 	case "uncensored":
 		q = q.Where("jav.is_uncensored = ?", true)
+	case "decrypted":
+		q = q.Where("jav.is_uncensored = ?", models.CensorDecrypted)
 	case "unknown":
 		q = q.Where("jav.is_uncensored IS NULL")
 	}
@@ -1597,7 +1599,14 @@ func (store *Store) ListJavStudios(ctx context.Context, search, movieType string
 	// Filter studios by membership while keeping the full visible work counts.
 	base = base.Group("js.id")
 	if movieType != "" {
-		base = base.Having("MAX(CASE WHEN j.is_uncensored = ? THEN 1 ELSE 0 END) = 1", movieType == "uncensored")
+		want := models.CensorCensored
+		switch movieType {
+		case "uncensored":
+			want = models.CensorUncensored
+		case "decrypted":
+			want = models.CensorDecrypted
+		}
+		base = base.Having("MAX(CASE WHEN j.is_uncensored = ? THEN 1 ELSE 0 END) = 1", want)
 	}
 	var total int64
 	ids := base.Session(&gorm.Session{}).Select("js.id")
@@ -2937,7 +2946,7 @@ func (store *Store) GetJavByCode(ctx context.Context, code string) (*models.Jav,
 
 // GetJavCoverMetadata accepts lowercased cover keys. Missing records return
 // an unknown classification and no release date.
-func (store *Store) GetJavCoverMetadata(ctx context.Context, code string) (isUncensored *bool, releaseUnix int64, err error) {
+func (store *Store) GetJavCoverMetadata(ctx context.Context, code string) (isUncensored *models.CensorState, releaseUnix int64, err error) {
 	var item models.Jav
 	err = store.conn.WithContext(ctx).Select("is_uncensored", "release_unix").
 		Where("code = ?", util.NormalizeJavCode(code)).Limit(1).Find(&item).Error
@@ -3464,8 +3473,7 @@ func saveJavInfoTx(tx *gorm.DB, info *metadata.JavInfo, now ...time.Time) (*mode
 	javRec.DurationMin = info.DurationMin
 	javRec.FetchedAt = ts
 	if info.IsUncensored != nil {
-		isUncensored := *info.IsUncensored
-		javRec.IsUncensored = &isUncensored
+		javRec.IsUncensored = info.IsUncensored
 	} else if provider == metadata.ProviderManualScrape {
 		// Manual submissions explicitly select unknown. Automatic lookups may lack this field.
 		javRec.IsUncensored = nil

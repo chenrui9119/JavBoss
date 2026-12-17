@@ -18,7 +18,7 @@ import (
 func TestGetJavCoverMetadata(t *testing.T) {
 	gdb := openTestDB(newTestDependencies(), t)
 	store := NewStore(gdb)
-	yes, no := true, false
+	yes, no := models.CensorUncensored, models.CensorCensored
 	for _, item := range []metadata.JavInfo{
 		{Code: "IPX-633", IsUncensored: &no, ReleaseUnix: 1704067200},
 		{Code: "n0646", IsUncensored: &yes},
@@ -30,7 +30,7 @@ func TestGetJavCoverMetadata(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		code        string
-		want        *bool
+		want        *models.CensorState
 		releaseUnix int64
 	}{
 		{"ipx-633", &no, 1704067200},
@@ -648,8 +648,8 @@ func TestListJavPrefixesAndSearchByPrefix(t *testing.T) {
 	db := openTestDB(deps, t)
 	ctx := context.Background()
 	now := time.Unix(1710000000, 0).UTC()
-	censored := false
-	uncensored := true
+	censored := models.CensorCensored
+	uncensored := models.CensorUncensored
 
 	dir := models.Directory{Path: "/tmp/media"}
 	if err := db.Create(&dir).Error; err != nil {
@@ -703,13 +703,13 @@ func TestListJavPrefixesAndSearchByPrefix(t *testing.T) {
 	if prefixes[0].Prefix != "PFX" || prefixes[0].StudioName != "Studio A" || prefixes[0].WorkCount != 3 {
 		t.Fatalf("unexpected first prefix: %#v", prefixes[0])
 	}
-	if prefixes[0].IsUncensored == nil || *prefixes[0].IsUncensored {
+	if prefixes[0].IsUncensored == nil || prefixes[0].IsUncensored.UncensoredLike() {
 		t.Fatalf("unexpected first prefix censor status: %#v", prefixes[0].IsUncensored)
 	}
 	if prefixes[1].Prefix != "ALT" || prefixes[1].StudioName != "Studio B" || prefixes[1].WorkCount != 1 {
 		t.Fatalf("unexpected second prefix: %#v", prefixes[1])
 	}
-	if prefixes[1].IsUncensored == nil || !*prefixes[1].IsUncensored {
+	if prefixes[1].IsUncensored == nil || !prefixes[1].IsUncensored.UncensoredLike() {
 		t.Fatalf("unexpected second prefix censor status: %#v", prefixes[1].IsUncensored)
 	}
 	if prefixes[2].Prefix != "PFX" || prefixes[2].StudioID != nil || prefixes[2].StudioName != "" || prefixes[2].WorkCount != 1 {
@@ -1041,7 +1041,7 @@ func TestSearchJavFiltersSoloOnlyByIdolCount(t *testing.T) {
 	for _, idol := range idols {
 		idolByName[idol.Name] = idol
 	}
-	censored, uncensored := false, true
+	censored, uncensored := models.CensorCensored, models.CensorUncensored
 	javs := []models.Jav{
 		{Code: "NONE-001", Title: "No idols", FetchedAt: now},
 		{Code: "SOLO-001", Title: "One idol", FetchedAt: now, IsUncensored: &uncensored},
@@ -1906,7 +1906,7 @@ func TestSaveJavInfoPersistsUncensoredState(t *testing.T) {
 			t.Fatalf("save jav info: %v", err)
 		}
 	}
-	assertState := func(code string, want *bool) {
+	assertState := func(code string, want *models.CensorState) {
 		t.Helper()
 		var rec models.Jav
 		if err := gdb.Where("code = ?", code).First(&rec).Error; err != nil {
@@ -1923,8 +1923,8 @@ func TestSaveJavInfoPersistsUncensoredState(t *testing.T) {
 		}
 	}
 
-	uncensored := true
-	censored := false
+	uncensored := models.CensorUncensored
+	censored := models.CensorCensored
 	save(&metadata.JavInfo{Code: "UNC-001", Title: "Uncensored", IsUncensored: &uncensored, Provider: metadata.ProviderJavBus})
 	save(&metadata.JavInfo{Code: "CEN-001", Title: "Censored", IsUncensored: &censored, Provider: metadata.ProviderJavBus})
 	save(&metadata.JavInfo{Code: "UNK-001", Title: "Unknown", Provider: metadata.ProviderJavBus})
@@ -1945,11 +1945,11 @@ func TestSaveJavInfoPersistsUncensoredState(t *testing.T) {
 	if err := gdb.Where("code = ?", "UNK-001").First(&unknownRec).Error; err != nil {
 		t.Fatalf("load unknown jav: %v", err)
 	}
-	if err := deps.store.UpdateJavIsUncensoredIfUnknown(ctx, unknownRec.ID, uncensored); err != nil {
+	if err := deps.store.UpdateJavIsUncensoredIfUnknown(ctx, unknownRec.ID, uncensored.UncensoredLike()); err != nil {
 		t.Fatalf("update unknown is_uncensored: %v", err)
 	}
 	assertState("UNK-001", &uncensored)
-	if err := deps.store.UpdateJavIsUncensoredIfUnknown(ctx, unknownRec.ID, censored); err != nil {
+	if err := deps.store.UpdateJavIsUncensoredIfUnknown(ctx, unknownRec.ID, censored.UncensoredLike()); err != nil {
 		t.Fatalf("update known is_uncensored: %v", err)
 	}
 	assertState("UNK-001", &uncensored)
@@ -2608,7 +2608,7 @@ func TestListJavsNeedingStudioNames(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	uncensored := true
+	uncensored := models.CensorUncensored
 	rows := []models.Jav{
 		{Code: "MISSING-STUDIO"},
 		{Code: "LOCAL-STUDIO", StudioID: &local.ID},
@@ -2631,7 +2631,7 @@ func TestListJavsNeedingStudioNames(t *testing.T) {
 	if len(items) != 2 || items[0].Code != "MISSING-STUDIO" || items[1].Code != "UNCENSORED" {
 		t.Fatalf("unexpected candidates: %+v", items)
 	}
-	if items[0].IsUncensored != nil || items[1].IsUncensored == nil || !*items[1].IsUncensored {
+	if items[0].IsUncensored != nil || items[1].IsUncensored == nil || !items[1].IsUncensored.UncensoredLike() {
 		t.Fatalf("censor states not preserved: %+v", items)
 	}
 }
@@ -2641,8 +2641,8 @@ func TestListJavsMissingEnrichmentFields(t *testing.T) {
 	gdb := openTestDB(deps, t)
 	ctx := context.Background()
 	now := time.Unix(1710000000, 0).UTC()
-	uncensored := true
-	censored := false
+	uncensored := models.CensorUncensored
+	censored := models.CensorCensored
 
 	studio := models.JavStudio{Name: "Studio A"}
 	if err := gdb.Create(&studio).Error; err != nil {
@@ -2710,10 +2710,10 @@ func TestListJavsMissingEnrichmentFields(t *testing.T) {
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("codes=%v, want %v", got, tc.want)
 			}
-			if items[0].IsUncensored == nil || !*items[0].IsUncensored {
+			if items[0].IsUncensored == nil || !items[0].IsUncensored.UncensoredLike() {
 				t.Fatalf("uncensored state lost: %+v", items[0])
 			}
-			if items[len(items)-2].IsUncensored == nil || *items[len(items)-2].IsUncensored || items[len(items)-1].IsUncensored != nil {
+			if items[len(items)-2].IsUncensored == nil || items[len(items)-2].IsUncensored.UncensoredLike() || items[len(items)-1].IsUncensored != nil {
 				t.Fatalf("censor states lost: %+v", items)
 			}
 		})

@@ -13,10 +13,13 @@ import (
 var CodeRe = regexp.MustCompile(`(?i)([a-z]{2,6})[-_ ]?(\d{2,5})([a-z]{0,2})`)
 
 var (
-	fc2PPVCodeRe                = regexp.MustCompile(`(?i)(^|[^a-z0-9])fc2[-_ ]*ppv[-_ ]*([0-9]+)`)
-	alphaNumericUncensoredRe    = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z]+)(?:\s*([-_ ])\s*)?(\d{2,})([^a-z0-9]|$)`)
-	mixedPrefixUncensoredRe     = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z0-9]*[a-z][a-z0-9]*\d[a-z0-9]*[a-z][a-z0-9]*)[-_ ](\d{2,})([^a-z0-9]|$)`)
-	mixedPrefixCensoredRe       = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z][a-z0-9]{1,5})[-_ ](\d{2,5})([a-z]{0,2})([^a-z0-9]|$)`)
+	fc2PPVCodeRe             = regexp.MustCompile(`(?i)(^|[^a-z0-9])fc2[-_ ]*ppv[-_ ]*([0-9]+)`)
+	alphaNumericUncensoredRe = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z]+)(?:\s*([-_ ])\s*)?(\d{2,})([^a-z0-9]|$)`)
+	mixedPrefixUncensoredRe  = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z0-9]*[a-z][a-z0-9]*\d[a-z0-9]*[a-z][a-z0-9]*)[-_ ](\d{2,})([^a-z0-9]|$)`)
+	mixedPrefixCensoredRe    = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z][a-z0-9]{1,5})[-_ ](\d{2,5})([a-z]{0,2})([^a-z0-9]|$)`)
+	// Numeric studio prefixes ("016dht-0282") keep their digits as part of the
+	// code; the plain letter-prefix rules below would drop them.
+	numericPrefixCensoredRe     = regexp.MustCompile(`(?i)(^|[^a-z0-9])(\d{1,4}[a-z]{2,6})[-_ ](\d{2,5})([^a-z0-9]|$)`)
 	pureNumericUncensoredCodeRe = regexp.MustCompile(`(^|[^0-9])(\d{4,}[-_]\d{2,})([^0-9]|$)`)
 	explicitShortCodeRe         = regexp.MustCompile(`(?i)(^|[^a-z0-9])([a-z]{2,6})[-_ ](\d{2})([a-z]{0,2})([^a-z0-9]|$)`)
 )
@@ -148,6 +151,13 @@ func extractUncensoredCodesFromName(base string) []string {
 func extractCensoredCodesFromName(base string) []string {
 	var out []string
 	seen := make(map[string]struct{})
+
+	for _, m := range numericPrefixCensoredRe.FindAllStringSubmatch(base, -1) {
+		if len(m) < 4 {
+			continue
+		}
+		appendUniqueCode(&out, seen, fmt.Sprintf("%s-%s", strings.ToUpper(strings.TrimSpace(m[2])), normalizeNumber(m[3])))
+	}
 
 	matches := CodeRe.FindAllStringSubmatch(base, -1)
 	for _, m := range matches {

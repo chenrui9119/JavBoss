@@ -1,6 +1,7 @@
 package javbus
 
 import (
+	"javboss/internal/models"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -133,7 +134,7 @@ func parseDocument(doc *html.Node) *metadata.JavInfo {
 		Actors:       actors,
 		CoverURL:     coverURL,
 		SampleImages: parseutil.ParseSampleImages(doc, ""),
-		IsUncensored: &isUncensored,
+		IsUncensored: models.CensorFromBool(isUncensored),
 		Provider:     metadata.ProviderJavBus,
 	}
 }

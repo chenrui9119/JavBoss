@@ -96,7 +96,7 @@ type Jav struct {
 	FetchedAt         time.Time       `json:"fetched_at"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
-	IsUncensored      *bool           `json:"is_uncensored"`
+	IsUncensored      *CensorState    `json:"is_uncensored" gorm:"column:is_uncensored;type:numeric"`
 	SampleImages      JavSampleImages `json:"sample_images" gorm:"type:text;not null;default:'[]'"`
 	FavoriteRating    float64         `json:"favorite_rating" gorm:"not null;default:0"`
 	ZhTitle           string          `json:"zh_title" gorm:"not null;default:''"`

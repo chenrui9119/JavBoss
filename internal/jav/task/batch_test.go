@@ -403,7 +403,7 @@ func TestRescanRestoresResetStudios(t *testing.T) {
 	if err := database.Create(&series).Error; err != nil {
 		t.Fatal(err)
 	}
-	yes := true
+	yes := models.CensorUncensored
 	works := []models.Jav{
 		{Code: "CEN-001", ReleaseUnix: testReleaseUnix, StudioID: &original.ID, SeriesID: &series.ID},
 		{Code: "UNC-001", ReleaseUnix: testReleaseUnix, StudioID: &original.ID, IsUncensored: &yes},

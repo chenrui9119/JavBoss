@@ -60,7 +60,7 @@ func TestParseAvmooMovieInfoFromFixture(t *testing.T) {
 	if info.Provider != metadata.ProviderAvmoo {
 		t.Fatalf("unexpected provider: %s", info.Provider.String())
 	}
-	if info.IsUncensored == nil || *info.IsUncensored {
+	if info.IsUncensored == nil || info.IsUncensored.UncensoredLike() {
 		t.Fatalf("expected avmoo HTML result to be censored: %#v", info.IsUncensored)
 	}
 	if info.Code != "IPX-228" {
@@ -153,7 +153,7 @@ func TestAvmooMovieInfoFromAPI(t *testing.T) {
 	if info.Provider != metadata.ProviderAvmoo {
 		t.Fatalf("unexpected provider: %s", info.Provider.String())
 	}
-	if info.IsUncensored == nil || *info.IsUncensored {
+	if info.IsUncensored == nil || info.IsUncensored.UncensoredLike() {
 		t.Fatalf("expected avmoo API result to be censored: %#v", info.IsUncensored)
 	}
 	if info.Code != "IPX-228" {

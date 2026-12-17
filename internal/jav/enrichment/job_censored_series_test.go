@@ -12,10 +12,10 @@ import (
 
 func TestEnrichCensoredSeriesJavMenuFallback(t *testing.T) {
 	deps := newTestDependencies()
-	uncensored, censored := true, false
+	uncensored, censored := models.CensorUncensored, models.CensorCensored
 	for _, tc := range []struct {
 		name     string
-		state    *bool
+		state    *models.CensorState
 		avbase   *scrape.JavInfo
 		existing bool
 		want     string
@@ -104,7 +104,7 @@ func TestEnrichCensoredSeriesFreeJavBTFallback(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gdb := openEnrichmentTestDB(deps, t)
-			censored := false
+			censored := models.CensorCensored
 			row := models.Jav{ReleaseUnix: testReleaseUnix, Code: "SER-001", Title: "Original", IsUncensored: &censored}
 			if err := gdb.Create(&row).Error; err != nil {
 				t.Fatal(err)
