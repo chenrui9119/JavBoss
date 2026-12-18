@@ -1,3 +1,5 @@
+> **个人定制 fork**：定制代码在 [`javboss-custom`](../../tree/javboss-custom) 分支；定制改动清单与提交记录见 [CUSTOMIZATIONS.md](./CUSTOMIZATIONS.md)。
+
 <h1 align="center">JavBoss</h1>
 
 <p align="center">本地 JAV/视频 管理一站式解决方案：自动扫描目录视频生成封面截图，识别 JAV 并抓取元数据，提供强大的视频和 JAV 检索功能，并通过内置 mpv 播放器快速播放。</p>
