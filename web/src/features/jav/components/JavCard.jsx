@@ -1,5 +1,5 @@
 import UncensoredBadge from '@/features/jav/components/UncensoredBadge'
-import { isUncensoredLike } from '@/constants/jav'
+import { isUncensoredLike, decodeCensorState } from '@/constants/jav'
 import { useState } from 'react'
 import Tooltip from '@/shared/ui/Tooltip'
 import CropRoundedIcon from '@mui/icons-material/CropRounded'
@@ -494,7 +494,9 @@ export default function JavCard(props) {
                       {codeText}
                     </span>
                   ) : null}
-                  {isUncensoredLike(item?.is_uncensored) ? <UncensoredBadge portrait={portrait} /> : null}
+                  {isUncensoredLike(item?.is_uncensored) ? (
+                    <UncensoredBadge portrait={portrait} state={decodeCensorState(item?.is_uncensored)} />
+                  ) : null}
                   {videoCount > 1 ? (
                     <span
                       role="img"
