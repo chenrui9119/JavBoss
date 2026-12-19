@@ -962,7 +962,7 @@ func writeJavSidecars(videoPath string, item *models.Jav, coverDir string, overw
 			}
 		}
 	} else {
-		cover.Enqueue(item.Code)
+		go cover.Ensure(context.Background(), item.Code)
 	}
 	return nil
 }

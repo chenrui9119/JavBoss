@@ -343,7 +343,7 @@ func enrichJavStudioSummary(ctx context.Context, item *dbpkg.JavStudioSummary, c
 	if chosen != "" {
 		item.SampleCode = chosen
 		if !cover.Exists(chosen) {
-			cover.Enqueue(chosen)
+			go cover.Ensure(context.Background(), chosen)
 		}
 	}
 }
@@ -376,7 +376,7 @@ func enrichJavSeriesSummary(ctx context.Context, item *dbpkg.JavSeriesSummary, c
 	if chosen != "" {
 		item.SampleCode = chosen
 		if !cover.Exists(chosen) {
-			cover.Enqueue(chosen)
+			go cover.Ensure(context.Background(), chosen)
 		}
 	}
 }

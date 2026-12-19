@@ -38,12 +38,12 @@ func runReleaseTray(ctx context.Context, stop context.CancelFunc, url, remoteURL
 				case <-ctx.Done():
 					systray.Quit()
 					return
-			case <-openItem.ClickedCh:
-				openReleasePage(url, logger)
-			case <-exitItem.ClickedCh:
-				userRequestedQuit.Store(true)
-				stop()
-			}
+				case <-openItem.ClickedCh:
+					openReleasePage(url, logger)
+				case <-exitItem.ClickedCh:
+					userRequestedQuit.Store(true)
+					stop()
+				}
 			}
 		}()
 	}, stop)

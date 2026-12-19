@@ -416,7 +416,7 @@ func enrichJavIdolSummary(ctx context.Context, item *dbpkg.JavIdolSummary, cover
 	}
 	if item.CoverJavID != nil && item.CoverCode != "" {
 		if !cover.Exists(item.CoverCode) {
-			cover.Enqueue(item.CoverCode)
+			go cover.Ensure(context.Background(), item.CoverCode)
 		}
 		return
 	}
@@ -443,7 +443,7 @@ func enrichJavIdolSummary(ctx context.Context, item *dbpkg.JavIdolSummary, cover
 	if chosen != "" {
 		item.CoverCode = chosen
 		if !cover.Exists(chosen) {
-			cover.Enqueue(chosen)
+			go cover.Ensure(context.Background(), chosen)
 		}
 	}
 }

@@ -28,7 +28,7 @@ func getJavCover(c *gin.Context) {
 		return
 	}
 
-	cover.Enqueue(code)
+	go cover.Ensure(context.Background(), code)
 	respondLocalizedError(c, http.StatusNotFound, "JAV 封面不存在", "JAV cover was not found")
 }
 

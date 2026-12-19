@@ -259,7 +259,7 @@ func run() int {
 
 	screenshot.Start(ctx, dataDir)
 	preview.Start(ctx, filepath.Join(dataDir, "cache", "previews"))
-	cover.Start(ctx, cfg.JavCoverDir, func(ctx context.Context, code string) (*bool, int64, error) {
+	cover.Init(cfg.JavCoverDir, func(ctx context.Context, code string) (*bool, int64, error) {
 		st, rel, err := store.GetJavCoverMetadata(ctx, code)
 		var b *bool
 		if st != nil {
