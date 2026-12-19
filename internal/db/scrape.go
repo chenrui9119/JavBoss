@@ -94,7 +94,7 @@ type ScrapeMovie struct {
 
 func (s *Store) ScrapeMovie(ctx context.Context, id int64) (ScrapeMovie, error) {
 	var m ScrapeMovie
-	err := s.conn.WithContext(ctx).Table("jav").Select("id,code,release_unix,studio_id,series_id,series_en_id,is_uncensored, EXISTS(SELECT 1 FROM jav_idol_map WHERE jav_id=jav.id) AS has_idols").Where("id=?", id).Take(&m).Error
+	err := s.conn.WithContext(ctx).Table("jav").Select("id,code,release_unix,studio_id,series_id,no_series,is_uncensored, EXISTS(SELECT 1 FROM jav_idol_map WHERE jav_id=jav.id) AS has_idols").Where("id=?", id).Take(&m).Error
 	return m, err
 }
 
@@ -140,6 +140,18 @@ func (s *Store) QueueScrape(t *models.JavScrapeFileTask) error {
 	return s.conn.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "location_id"}}, UpdateAll: true}, clause.Returning{Columns: []clause.Column{{Name: "id"}}}).Create(t).Error
 }
 
+func (s *Store) CheckFileTask(taskID, scanID int64) error {
+	var count int64
+	if err := s.conn.Model(&models.JavScrapeFileTask{}).
+		Where("id = ? AND scan_id = ? AND finished = 0", taskID, scanID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 {
+		return context.Canceled
+	}
+	return nil
+}
+
 func (s *Store) SaveFileTask(t *models.JavScrapeFileTask) error {
 	// A newer scan may have claimed the same location while a retry was running.
 	q := s.conn.Model(t).Where("scan_id=?", t.ScanID).Select("*").Omit("Location").Updates(t)
@@ -179,6 +191,56 @@ func (s *Store) ClaimScrape(ctx context.Context, id int64) (models.JavScrapeFile
 		return nil
 	})
 	return t, err
+}
+
+func claimScrape(tx *gorm.DB, id int64, file *models.JavScrapeFileTask) error {
+	q := tx.Model(&models.JavScrapeFileTask{}).
+		Where("id=? AND finished>0", id).
+		Where("NOT EXISTS (SELECT 1 FROM jav_scrape_movie_task j WHERE j.jav_id=jav_scrape_file_task.jav_id AND j.status IN ('running','pending'))").
+		Updates(map[string]any{
+			"status": "pending", "finished": 0, "started": 0, "steps": nil,
+			"error": "", "jav_id": 0, "code": "",
+		})
+	if q.Error != nil {
+		return q.Error
+	}
+	if err := tx.Table("jav_scrape_file_task t").Select("t.*, vl.video_id").
+		Joins(scrapeLocationJoin).
+		Where("t.id=?", id).Take(file).Error; err != nil {
+		return err
+	}
+	if q.RowsAffected == 0 {
+		return ErrScrapeBusy
+	}
+	return nil
+}
+
+// ClaimVideoScrape claims the selected file without changing its scrape settings.
+// Retries retain their directory scan and sequence. First-time tasks stand alone.
+func (s *Store) ClaimVideoScrape(ctx context.Context, videoID, locationID, scanID int64) (models.JavScrapeFileTask, error) {
+	var file models.JavScrapeFileTask
+	err := s.movieWrite(ctx, func(tx *gorm.DB) error {
+		location, err := NewStore(tx).GetActiveVideoLocation(ctx, videoID, locationID)
+		if err != nil {
+			return err
+		}
+		if location == nil || location.DirectoryRef.Missing {
+			return gorm.ErrRecordNotFound
+		}
+		var taskID int64
+		if err := tx.Model(&models.JavScrapeFileTask{}).Where("location_id = ?", locationID).Pluck("id", &taskID).Error; err != nil {
+			return err
+		}
+		if taskID != 0 {
+			return claimScrape(tx, taskID, &file)
+		}
+		file = models.JavScrapeFileTask{
+			LocationID: locationID, VideoID: videoID, DirectoryID: location.DirectoryID,
+			ScanID: scanID, Sequence: 1, Status: "pending",
+		}
+		return tx.Create(&file).Error
+	})
+	return file, err
 }
 
 func (s *Store) RecoverScrapes(ctx context.Context) error {
@@ -302,13 +364,6 @@ func (s *Store) ScrapeDetail(ctx context.Context, id int64) (ScrapeListItem, err
 		return nil
 	})
 	return d, err
-}
-
-func (s *Store) ScrapeLibrary(ctx context.Context) ([]models.JavScrapeFileTask, error) {
-	var rows []models.JavScrapeFileTask
-	q := s.conn.WithContext(ctx).Table("jav").Where("trim(code)<>''")
-	err := q.Select("id AS jav_id, code").Order("id").Scan(&rows).Error
-	return rows, err
 }
 
 func (s *Store) MovieTask(ctx context.Context, id int64) (models.JavScrapeMovieTask, error) {

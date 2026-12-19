@@ -103,6 +103,7 @@ type Jav struct {
 	WatchedMS         int64           `json:"watched_ms" gorm:"not null;default:0"`
 	CoverCropPosition float64         `json:"cover_crop_position" gorm:"not null;default:1"`
 	Custody           bool            `json:"custody" gorm:"not null;default:0"`
+	NoSeries          bool            `json:"no_series" gorm:"not null;default:false"`
 	Tags              []JavTag        `json:"tags,omitempty" gorm:"-"`
 	Idols             []JavIdol       `json:"idols,omitempty" gorm:"many2many:jav_idol_map"`
 	Videos            []Video         `json:"videos,omitempty" gorm:"-"`

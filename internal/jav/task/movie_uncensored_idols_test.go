@@ -31,6 +31,10 @@ func TestFillMovieUncensoredIdolsFreeJavBTFallback(test *testing.T) {
 			}
 			avsoxKey := testReleaseKey + "v4:jav:avsox:lookup_jav:" + code
 			freeKey := testReleaseKey + "v4:jav:freejavbt:lookup_jav:" + code
+			primary := avsoxKey
+			if tc.fc2 {
+				primary = testReleaseKey + "v4:jav:airav:lookup_jav:" + code
+			}
 			row := models.Jav{ReleaseUnix: testReleaseUnix, Code: code, Title: "Original", IsUncensored: tc.state}
 			if err := gdb.Create(&row).Error; err != nil {
 				test.Fatal(err)
@@ -39,7 +43,7 @@ func TestFillMovieUncensoredIdolsFreeJavBTFallback(test *testing.T) {
 				freeKey: {ReleaseUnix: testReleaseUnix, Studio: "Unwanted Studio", Series: "FreeJavBT Series", Actors: []string{"FreeJavBT Idol"}, Title: "Unwanted title"},
 			}}
 			if tc.missingField {
-				cache.values[avsoxKey] = scrape.JavInfo{ReleaseUnix: testReleaseUnix, Series: "Unwanted Series", Actors: []string{"", "  "}}
+				cache.values[primary] = scrape.JavInfo{ReleaseUnix: testReleaseUnix, Series: "Unwanted Series", Actors: []string{"", "  "}}
 			}
 			scrape.SetCache(cache)
 			test.Cleanup(func() { scrape.SetCache(nil) })
@@ -62,7 +66,7 @@ func TestFillMovieUncensoredIdolsFreeJavBTFallback(test *testing.T) {
 			}
 			var wantKeys []string
 			if tc.wantFilled {
-				wantKeys = []string{avsoxKey, freeKey}
+				wantKeys = []string{primary, freeKey}
 			} else {
 				wantKeys = []string{testReleaseKey + "v1:jav:avbase:lookup_jav:UNC-001"}
 			}

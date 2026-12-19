@@ -22,7 +22,7 @@ import (
 	"javboss/internal/db"
 )
 
-// Batch 表示一次扫描、重试或媒体库补全。批次内可复用已经结束的查询结果。
+// Batch 表示一次目录扫描或单文件刮削。批次内可复用已经结束的查询结果。
 type Batch struct {
 	row      db.ScrapeScan
 	ctx      context.Context
@@ -30,11 +30,6 @@ type Batch struct {
 	store    *db.Store
 	cache    map[string]*flight // 读写时持有 coordinator 锁
 	sequence atomic.Int64
-}
-
-type activeFile struct {
-	scanID int64
-	cancel context.CancelFunc
 }
 
 // coordinator 统一保护跨批次共享的任务、文件执行权和批次取消函数。

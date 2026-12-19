@@ -360,20 +360,25 @@ func TestSeriesStudioStepOutcomes(test *testing.T) {
 	batch := Batch{store: db.NewStore(conn)}
 	check := func(status, detail string) {
 		test.Helper()
-		job := models.JavScrapeMovieTask{JavID: movie.ID, Code: movie.Code}
-		if err := batch.fill(test.Context(), &job); err != nil {
+		loaded, err := batch.store.ScrapeMovie(test.Context(), movie.ID)
+		if err != nil {
 			test.Fatal(err)
 		}
-		if len(job.Steps) != 5 || job.Steps[3].Name != "series_studio" || job.Steps[3].Status != status || job.Steps[3].Data != nil {
-			test.Fatalf("unexpected movie job %+v", job)
+		var list []models.JavScrapeStep
+		work := movieSteps{batch: &batch, movie: loaded, steps: steps{list: &list, flush: func() error { return nil }}}
+		if err := work.runMetadata(test.Context()); err != nil {
+			test.Fatal(err)
 		}
-		step := job.Steps[3]
+		if len(list) != 4 || list[2].Name != "series_studio" || list[2].Status != status || list[2].Data != nil {
+			test.Fatalf("unexpected steps %+v", list)
+		}
+		step := list[2]
 		if status == "failed" && (!strings.Contains(step.Error, detail) || step.SkipReason != "") ||
 			status == "skipped" && (step.SkipReason != detail || step.Error != "") {
 			test.Fatalf("unexpected step result %+v", step)
 		}
-		if (status == "failed") != (job.Status == "partial") {
-			test.Fatalf("unexpected job status %q", job.Status)
+		if (status == "failed") != work.partial {
+			test.Fatalf("unexpected partial %v", work.partial)
 		}
 	}
 	if err := conn.Model(&movie).Update("series_id", nil).Error; err != nil {
@@ -383,6 +388,9 @@ func TestSeriesStudioStepOutcomes(test *testing.T) {
 	if err := conn.Model(&movie).Updates(map[string]any{"series_id": series.ID, "studio_id": nil}).Error; err != nil {
 		test.Fatal(err)
 	}
+	var dbgJav models.Jav
+	conn.First(&dbgJav, movie.ID)
+	test.Logf("row after update: series_id=%v studio_id=%v", dbgJav.SeriesID, dbgJav.StudioID)
 	check("skipped", "no_studio")
 	if err := conn.Model(&movie).Update("studio_id", studio.ID).Error; err != nil {
 		test.Fatal(err)
@@ -463,9 +471,32 @@ func TestRescanRestoresResetStudios(test *testing.T) {
 	}
 }
 
+// Queue a persisted file at the point where its movie has already been identified.
+func queueMovieFile(test *testing.T, batch *Batch, movie *models.Jav, path string) *models.JavScrapeFileTask {
+	test.Helper()
+	video := models.Video{Fingerprint: path}
+	if err := batch.store.CreateVideo(test.Context(), &video); err != nil {
+		test.Fatal(err)
+	}
+	loc, err := batch.store.UpsertVideoLocation(test.Context(), video.ID, batch.row.DirectoryID, path, time.Now())
+	if err != nil {
+		test.Fatal(err)
+	}
+	row, err := batch.Queue(loc.ID, video.ID)
+	if err != nil {
+		test.Fatal(err)
+	}
+	row.Code, row.JavID = movie.Code, movie.ID
+	return row
+}
+
 func TestRescanImmediatelyRetriesMissingSeries(test *testing.T) {
 	store := taskDB(test)
 	ctx := test.Context()
+	dir, err := store.CreateDirectory(ctx, test.TempDir(), false)
+	if err != nil {
+		test.Fatal(err)
+	}
 	scrape.SetCache(&fakeCache{})
 	defer scrape.SetCache(nil)
 	for index, previous := range []string{"failed", "not_found"} {
@@ -486,12 +517,12 @@ func TestRescanImmediatelyRetriesMissingSeries(test *testing.T) {
 				triggers[0], triggers[1] = triggers[1], triggers[0]
 			}
 			for attempt, trigger := range triggers {
-				batch, err := Start(ctx, 1, trigger, nil)
+				batch, err := Start(ctx, dir.ID, trigger, nil)
 				if err != nil {
 					test.Fatal(err)
 				}
-				row := models.JavScrapeFileTask{Code: movie.Code, JavID: movie.ID}
-				_, err = batch.enrich(ctx, &row)
+				row := queueMovieFile(test, batch, movie, trigger+"/"+movie.Code+".mp4")
+				err = batch.Complete(row)
 				if finishErr := batch.Finish(err); finishErr != nil || err != nil {
 					test.Fatalf("run %v finish %v", err, finishErr)
 				}
@@ -525,4 +556,61 @@ func waitSubscribers(test *testing.T, count int) {
 		time.Sleep(time.Millisecond)
 	}
 	test.Fatal("subscriber timeout")
+}
+
+func TestQueuedMovieAcrossBatches(test *testing.T) {
+	for _, outcome := range []string{"continue", "cancel", "changed code"} {
+		test.Run(outcome, func(test *testing.T) {
+			conn := openTaskDB(test)
+			store := db.NewStore(conn)
+			previous := db.SetDefault(store)
+			defer db.SetDefault(previous)
+			movie := models.Jav{Code: "ABC-001"}
+			if err := conn.Create(&movie).Error; err != nil {
+				test.Fatal(err)
+			}
+			if _, err := store.CreateDirectory(test.Context(), test.TempDir(), false); err != nil {
+				test.Fatal(err)
+			}
+			first, second := newBatch(test), newBatch(test)
+			firstMetadata, err := first.prepareCover(first.ctx, queueMovieFile(test, first, &movie, "one.mp4"))
+			if err != nil {
+				test.Fatal(err)
+			}
+			secondMetadata, err := second.prepareCover(second.ctx, queueMovieFile(test, second, &movie, "two.mp4"))
+			if err != nil {
+				test.Fatal(err)
+			}
+			first.cancel()
+			if err := firstMetadata(); !errors.Is(err, context.Canceled) {
+				test.Fatalf("first batch cancellation = %v", err)
+			}
+			job, err := store.MovieTask(test.Context(), movie.ID)
+			if err != nil || job.Status != "pending" || len(job.Steps) != 1 || job.Steps[0].Name != "cover" {
+				test.Fatalf("expected one shared cover step, got %+v, err=%v", job, err)
+			}
+			want := "success"
+			switch outcome {
+			case "cancel":
+				second.cancel()
+				want = "canceled"
+			case "changed code":
+				if err := conn.Model(&movie).Update("code", "ABC-002").Error; err != nil {
+					test.Fatal(err)
+				}
+				want = "failed"
+			}
+			err = secondMetadata()
+			if (err == nil) != (want == "success") || errors.Is(err, context.Canceled) != (want == "canceled") {
+				test.Fatalf("second batch error = %v, want %s", err, want)
+			}
+			job, err = store.MovieTask(test.Context(), movie.ID)
+			if err != nil || job.Status != want || job.Finished == 0 {
+				test.Fatalf("final job = %+v, err=%v, want %s", job, err, want)
+			}
+			if want != "success" && len(job.Steps) != 1 {
+				test.Fatalf("unexpected metadata steps: %+v", job.Steps)
+			}
+		})
+	}
 }
