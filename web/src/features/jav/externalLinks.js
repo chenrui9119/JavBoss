@@ -1,4 +1,4 @@
-import { decodeCensorState, encodeCensorState } from '@/constants/jav'
+import { decodeCensorState, encodeCensorState } from '../../constants/jav.js'
 export const EXTERNAL_LINK_GROUPS = ['censored', 'uncensored']
 export const MAX_CUSTOM_SITES = 20
 export const MAX_ICON_BYTES = 256 * 1024

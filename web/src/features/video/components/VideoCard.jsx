@@ -1,7 +1,7 @@
 import AppModal from '@/shared/ui/AppModal'
 import ScrapeTasks from '@/features/jav/components/ScrapeTasks'
 import Tooltip from '@/shared/ui/Tooltip'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Popover } from '@mui/material'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
@@ -28,7 +28,7 @@ import VideoThumbnail from '@/features/video/components/VideoThumbnail'
 const coverButtonClassName =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/70 text-white shadow-lg shadow-black/60 hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-40'
 
-export default function VideoCard({
+function VideoCard({
   video,
   checked,
   onToggle,
@@ -111,7 +111,7 @@ export default function VideoCard({
     const control = event.target.closest('a, button, input')
     if (control && !control.hasAttribute('data-video-play')) return
     event.stopPropagation()
-    onToggle()
+    onToggle(video)
   }
 
   const handleOpenFile = async (event) => {
@@ -185,7 +185,7 @@ export default function VideoCard({
               id={inputId}
               type="checkbox"
               checked={checked}
-              onChange={onToggle}
+              onChange={() => onToggle(video)}
               className="video-select-check"
               onClick={(e) => e.stopPropagation()}
               onPointerUp={(e) => {
@@ -227,7 +227,7 @@ export default function VideoCard({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation()
-                  onOpenTagPicker()
+                  onOpenTagPicker(video.id)
                 }}
                 aria-label={zh('修改标签', 'Edit tags')}
                 className={coverButtonClassName}
@@ -453,3 +453,5 @@ export default function VideoCard({
     </div>
   )
 }
+
+export default memo(VideoCard)
