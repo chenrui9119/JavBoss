@@ -2475,35 +2475,37 @@ func (store *Store) UpdateJavIdol(ctx context.Context, idolID int64, input JavId
 		return nil, errors.New("idol name cannot be empty")
 	}
 
-	if err := store.conn.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var existing models.JavIdol
-		if err := tx.Where("id = ?", idolID).First(&existing).Error; err != nil {
-			return fmt.Errorf("find jav idol: %w", err)
-		}
+	if err := retryOnBusy(ctx, func() error {
+		return store.conn.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			var existing models.JavIdol
+			if err := tx.Where("id = ?", idolID).First(&existing).Error; err != nil {
+				return fmt.Errorf("find jav idol: %w", err)
+			}
 
-		aliases := normalizeJavIdolAliases(input.Aliases, input.Name)
-		if err := validateJavIdolAliasesTx(tx, idolID, append(aliases, input.Name)); err != nil {
-			return err
-		}
+			aliases := normalizeJavIdolAliases(input.Aliases, input.Name)
+			if err := validateJavIdolAliasesTx(tx, idolID, append(aliases, input.Name)); err != nil {
+				return err
+			}
 
-		updates := map[string]any{
-			"name":         input.Name,
-			"roman_name":   strings.TrimSpace(input.RomanName),
-			"chinese_name": strings.TrimSpace(input.ChineseName),
-			"height_cm":    input.HeightCM,
-			"birth_date":   input.BirthDate,
-			"bust":         input.Bust,
-			"waist":        input.Waist,
-			"hips":         input.Hips,
-			"cup":          input.Cup,
-		}
-		if err := tx.Model(&models.JavIdol{}).Where("id = ?", idolID).Updates(updates).Error; err != nil {
-			return fmt.Errorf("update jav idol: %w", err)
-		}
-		if err := replaceJavIdolAliasesTx(tx, idolID, aliases); err != nil {
-			return err
-		}
-		return nil
+			updates := map[string]any{
+				"name":         input.Name,
+				"roman_name":   strings.TrimSpace(input.RomanName),
+				"chinese_name": strings.TrimSpace(input.ChineseName),
+				"height_cm":    input.HeightCM,
+				"birth_date":   input.BirthDate,
+				"bust":         input.Bust,
+				"waist":        input.Waist,
+				"hips":         input.Hips,
+				"cup":          input.Cup,
+			}
+			if err := tx.Model(&models.JavIdol{}).Where("id = ?", idolID).Updates(updates).Error; err != nil {
+				return fmt.Errorf("update jav idol: %w", err)
+			}
+			if err := replaceJavIdolAliasesTx(tx, idolID, aliases); err != nil {
+				return err
+			}
+			return nil
+		})
 	}); err != nil {
 		return nil, err
 	}
