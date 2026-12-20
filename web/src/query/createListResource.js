@@ -220,7 +220,7 @@ export function createListResource({
       lastPage,
       hasPrev: page > 1,
       hasNext: hasNextField ? state[hasNextField] : page < lastPage,
-      hasMore: !mismatch && !random(state) && (page - 1) * pageSize + items.length < totalItems,
+      hasMore: !mismatch && (page - 1) * pageSize + items.length < totalItems,
       loading: mismatch || Boolean(state[fields.loading]),
       loadingMore: !mismatch && Boolean(state[fields.loadingMore]),
       error: mismatch ? null : state[fields.error],

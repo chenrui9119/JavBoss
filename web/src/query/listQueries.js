@@ -27,9 +27,9 @@ export function videoQuery(state) {
 export function javQuery(state) {
   return {
     limit: state.javPageSize,
-    offset: state.javRandomMode ? 0 : (state.javPage - 1) * state.javPageSize,
+    offset: (state.javPage - 1) * state.javPageSize,
     ...javBulkQuery(state, resolveJavSort(state).sort),
-    offset: state.javRandomMode ? 0 : (state.javPage - 1) * state.javPageSize,
+    offset: (state.javPage - 1) * state.javPageSize,
     ...javBulkQuery(state, resolveJavSort(state).sort),
     custodyOnly: Boolean(state.javCustodyOnly),
     seed: state.javRandomMode ? state.javRandomSeed : null,

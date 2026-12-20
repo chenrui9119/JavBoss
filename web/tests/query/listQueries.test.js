@@ -43,7 +43,7 @@ test('list resources are independent per store and forward cancellation to the A
   assert.notDeepEqual(first.getState().videos, second.getState().videos)
   first.setState({ javRandomMode: true, javRandomSeed: 42, javPage: 8 })
   await first.getState().loadJavs()
-  assert.equal(first.getState().javTotal, 1)
+  assert.equal(first.getState().javTotal, 100)
   const url = new URL(requests[2].url, 'http://localhost')
   assert.equal(url.searchParams.get('seed'), '42')
   assert.equal(url.searchParams.get('offset'), '0')

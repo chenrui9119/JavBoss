@@ -209,9 +209,9 @@ test(
     await evaluate(
       'window.scanResult={status:"canceled",error:"context canceled"};window.events.onmessage()'
     )
-    const heading = "dialog.querySelector('section strong').textContent"
-    await waitFor(heading + '.endsWith(" · Canceled")')
-    assert.match(await evaluate(heading), /^Last scrape · /)
+    const headingCanceled = "dialog.querySelector('section strong').textContent"
+    await waitFor(headingCanceled + '.endsWith(" · Canceled")')
+    assert.match(await evaluate(headingCanceled), /^Last scrape · /)
     assert.doesNotMatch(await evaluate('dialog.textContent'), /context canceled/)
     assert.doesNotMatch(await evaluate('list.textContent'), /XYZ-999/)
     assert.match(await evaluate('list.textContent'), /ABC-001/)
