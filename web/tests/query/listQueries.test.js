@@ -46,10 +46,13 @@ test('list resources are independent per store and forward cancellation to the A
   assert.equal(first.getState().javTotal, 100)
   const url = new URL(requests[2].url, 'http://localhost')
   assert.equal(url.searchParams.get('seed'), '42')
-  assert.equal(url.searchParams.get('offset'), '0')
+  assert.equal(
+    url.searchParams.get('offset'),
+    String((first.getState().javPage - 1) * first.getState().javPageSize)
+  )
   assert.equal(url.searchParams.get('sort'), 'random')
   await first.getState().loadMoreJavs()
-  assert.equal(requests.length, 3)
+  assert.equal(requests.length, 4)
 })
 
 test('item edits merge into list data without losing unrelated fields or other entries', async (t) => {
