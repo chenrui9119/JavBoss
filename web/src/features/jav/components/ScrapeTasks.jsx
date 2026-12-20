@@ -347,6 +347,57 @@ function TaskResult({ task, showSteps }) {
   )
 }
 
+function TaskSteps({ task, steps, shared }) {
+  return (
+    <>
+      {shared && (
+        <p className="mt-0.5 text-blue-700 dark:text-blue-300">
+          {zh(
+            '这部影片有多个视频文件。标有“共享”的步骤只需执行一次，结果会同步到每个文件的任务中。',
+            'This movie has multiple files. Steps marked “Shared” run once, and each file’s task shows the latest result.'
+          )}
+        </p>
+      )}
+      <ol className="mt-1 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-ui-border dark:border-ui-border">
+        {steps.map((s, i) => {
+          const isShared = shared && i >= task.file_step_count
+          const attempts = readAttempts(s.attempts)
+          const localMiss = s.name === 'local' && s.status === 'not_found'
+          return (
+            <li
+              key={s.name + '-' + i}
+              className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-1.5 gap-y-0.5 py-1.5 [@container(min-width:36rem)]:grid-cols-[1.25rem_9rem_minmax(0,1fr)_6rem_4.5rem]"
+            >
+              <span className="text-right tabular-nums text-zinc-400 dark:text-ui-faint">
+                {i + 1}
+              </span>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 font-medium">
+                <span>{stepTitle(s.name)}</span>
+                {isShared && (
+                  <span className="rounded bg-blue-100 px-1 text-[11px] text-blue-700 dark:bg-blue-500/20 dark:text-blue-200">
+                    {zh('共享', 'Shared')}
+                  </span>
+                )}
+              </div>
+              <div className="col-span-3 col-start-2 row-start-2 min-w-0 [overflow-wrap:anywhere] [@container(min-width:36rem)]:col-span-1 [@container(min-width:36rem)]:col-start-3 [@container(min-width:36rem)]:row-start-1">
+                <StepDescription step={s} attempts={attempts} />
+                <SourceLookups attempts={attempts} ordered={s.name === 'metadata'} />
+                {s.status === 'failed' && <ErrorDetails error={s.error} />}
+              </div>
+              <span className={'text-right font-medium ' + tone(s.status)}>
+                {localMiss ? zh('本地无记录', 'No local match') : label(s.status)}
+              </span>
+              <span className="text-right tabular-nums text-zinc-500 dark:text-ui-secondary">
+                {s.started ? elapsed(Math.max(0, (s.finished || Date.now()) - s.started)) : null}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}
+
 const TaskRow = memo(function TaskRow({
   id,
   sequence,
