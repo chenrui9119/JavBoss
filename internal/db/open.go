@@ -38,7 +38,11 @@ func Open(path string) (*gorm.DB, error) {
 	if err := execDB(context.Background(), sqlDB, "PRAGMA foreign_keys=ON;"); err != nil {
 		return nil, fmt.Errorf("enable foreign keys: %w", err)
 	}
-	sqlDB.SetMaxOpenConns(0)
+	// One connection serializes every write: concurrent connections on the
+	// same SQLite file race for the write lock (SQLITE_BUSY) under load from
+	// scans, enrichment and thumbnail jobs.
+	sqlDB.SetMaxOpenConns(1)
+	sqlDB.SetMaxIdleConns(1)
 
 	db, err := gorm.Open(sqlite.New(sqlite.Config{Conn: sqlDB}), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),

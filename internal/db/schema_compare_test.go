@@ -216,9 +216,11 @@ func loadIndexes(t *testing.T, db *gorm.DB, table string) []indexSnapshot {
 	if err != nil {
 		t.Fatalf("load %s indexes: %v", table, err)
 	}
-	defer rows.Close()
-
-	var indexes []indexSnapshot
+	type indexMeta struct {
+		name string
+		idx  indexSnapshot
+	}
+	var metas []indexMeta
 	for rows.Next() {
 		var seq int
 		var idx indexSnapshot
@@ -228,11 +230,20 @@ func loadIndexes(t *testing.T, db *gorm.DB, table string) []indexSnapshot {
 		if idx.Origin == "pk" {
 			continue
 		}
-		idx.Columns = loadIndexColumns(t, db, idx.Name)
-		indexes = append(indexes, idx)
+		idx.Name = idx.Name
+		metas = append(metas, indexMeta{name: idx.Name, idx: idx})
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatalf("iterate %s indexes: %v", table, err)
+	}
+	// The single-connection pool cannot serve the nested index_xinfo queries
+	// while the outer rows cursor is still open.
+	rows.Close()
+
+	var indexes []indexSnapshot
+	for _, m := range metas {
+		m.idx.Columns = loadIndexColumns(t, db, m.name)
+		indexes = append(indexes, m.idx)
 	}
 	sort.Slice(indexes, func(i, j int) bool { return indexes[i].Name < indexes[j].Name })
 	return indexes
