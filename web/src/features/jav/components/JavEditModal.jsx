@@ -34,7 +34,6 @@ import {
   fetchJavStudioOptions,
   fetchJavSeriesOptions,
   fetchJavIdolOptions,
-  deleteJavVideos,
 } from '@/features/jav/api'
 import { getErrorMessage } from '@/utils/errors'
 import { zh } from '@/utils/i18n'
@@ -65,13 +64,13 @@ function JavEditForm({
 }) {
   // Keep the opening values as the draft baseline across background item updates.
   const [item] = useState(initialItem)
+  const optionsRevision = useStore((state) => state.optionsRevision)
   const translateSeries = useStore((state) => preferChineseSeries(state.config))
   const tagOptions = useStore((state) => state.javTagOptions || [])
   const loadJavTags = useStore((state) => state.loadJavTags)
   const showSimplifiedTags = useStore((state) => configFlag(state.config?.jav_tag_show_simplified))
   const [titleDraft, setTitleDraft] = useState({ source: '', translation: '' })
   const { source: title, translation: zhTitle, refreshedSource: refreshedTitle } = titleDraft
-  const originalMovieType = String(item?.is_uncensored ?? '')
   const originalMovieType = decodeCensorState(item?.is_uncensored)
   const [movieType, setMovieType] = useState(originalMovieType)
   const [coverUrl, setCoverUrl] = useState('')
@@ -312,7 +311,7 @@ function JavEditForm({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [optionsRevision])
 
   const toggleTag = (tagId, checked) => {
     const id = String(tagId)
@@ -466,19 +465,7 @@ function JavEditForm({
         duration_min: duration,
       }
       const updated = await useStore.getState().saveJavItem(item.id, payload)
-      void loadJavTags?.({ force: true })
-      const normalizedUpdated = {
-        ...updated,
-        ...(selectedIdolIds.length === 0 ? { idols: [] } : {}),
-        ...(selectedTagIds.length === 0 &&
-        selectedScrapedTagIds.length === 0 &&
-        !Array.isArray(updated?.tags)
-          ? { tags: [] }
-          : {}),
-        ...(selectedStudioId ? {} : { studio_id: null, studio: null }),
-        ...(!selectedSeriesId || noSeries ? { series_id: null, series: null } : {}),
-      }
-      onSaved?.(normalizedUpdated, Boolean(trimmedCoverUrl))
+      onSaved?.(updated, Boolean(trimmedCoverUrl))
     } catch (err) {
       const message = getErrorMessage(err)
       setError(
@@ -503,7 +490,7 @@ function JavEditForm({
     setDeleting(true)
     setError('')
     try {
-      const result = await deleteJavVideos(item.id)
+      const result = await useStore.getState().deleteJavVideos(item.id)
       onDeleted?.(item.id, result.video_ids || [])
     } catch (err) {
       setError(getErrorMessage(err))
