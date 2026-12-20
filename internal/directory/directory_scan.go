@@ -321,6 +321,10 @@ func reconcileVideoFile(ctx context.Context, directory models.Directory, state *
 			}
 			if directory.CloudScanMode {
 				screenshot.EnqueueCloudThumbnail(existingVideo, existingLoc)
+			} else if !screenshot.ThumbnailExists(existingVideo.ID) {
+				// Self-heal: files unchanged but the thumbnail was lost or never
+				// generated (failed run, restart with in-memory queue).
+				screenshot.EnqueueThumbnailContext(ctx, existingVideo)
 			}
 			return nil
 		}

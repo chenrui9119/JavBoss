@@ -1963,3 +1963,36 @@ func customVideoCoverPath(dataDir string, video *models.Video) (string, bool) {
 	}
 	return screenshotPath, true
 }
+
+// RebuildMissingThumbnails re-enqueues thumbnail generation for every video whose
+// screenshot directory is missing or empty (failed/lost background jobs). It runs
+// once at startup and on demand via POST /videos/thumbnails/rebuild.
+func RebuildMissingThumbnails(ctx context.Context, dataDir string) (checked, enqueued int) {
+	for offset := 0; ; offset += 500 {
+		videos, err := dbpkg.Default().ListVideos(ctx, 500, offset, nil, "", "", nil, nil)
+		if err != nil {
+			return checked, enqueued
+		}
+		for i := range videos {
+			checked++
+			if !screenshot.ThumbnailExists(videos[i].ID) {
+				screenshot.EnqueueThumbnailContext(ctx, &videos[i])
+				enqueued++
+			}
+		}
+		if len(videos) < 500 {
+			break
+		}
+	}
+	return checked, enqueued
+}
+
+func rebuildVideoThumbnails(c *gin.Context) {
+	cfg := common.CurrentConfig()
+	if cfg == nil {
+		respondLocalizedError(c, http.StatusInternalServerError, "应用配置尚未加载", "Application configuration is not loaded")
+		return
+	}
+	checked, enqueued := RebuildMissingThumbnails(c.Request.Context(), filepath.Dir(cfg.DatabasePath))
+	c.JSON(http.StatusOK, gin.H{"checked": checked, "enqueued": enqueued})
+}

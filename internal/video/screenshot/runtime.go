@@ -2,6 +2,9 @@ package screenshot
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strconv"
 	"sync/atomic"
 
 	"javboss/internal/db"
@@ -12,7 +15,21 @@ var active atomic.Pointer[queue]
 
 // Start configures and starts thumbnail generation. Call once before consumers.
 // An empty directory disables the queue; CaptureFile remains available.
+// queueDataDir records the data directory so ThumbnailExists can probe videos
+// without going through the worker queue.
+var queueDataDir string
+
+// ThumbnailExists reports whether the video already has a generated screenshot.
+func ThumbnailExists(videoID int64) bool {
+	if queueDataDir == "" {
+		return false
+	}
+	entries, err := os.ReadDir(filepath.Join(queueDataDir, "video", strconv.FormatInt(videoID, 10), "screenshot"))
+	return err == nil && len(entries) > 0
+}
+
 func Start(ctx context.Context, dataDir string) {
+	queueDataDir = dataDir
 	q := newQueue(dataDir, func(ctx context.Context, id int64) (*models.Video, error) {
 		return db.Default().GetVideo(ctx, id)
 	})

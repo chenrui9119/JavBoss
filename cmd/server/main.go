@@ -258,6 +258,10 @@ func run() int {
 	}
 
 	screenshot.Start(ctx, dataDir)
+	go func() {
+		checked, enqueued := api.RebuildMissingThumbnails(context.Background(), dataDir)
+		logging.Info("startup thumbnail backfill: checked=%d enqueued=%d", checked, enqueued)
+	}()
 	preview.Start(ctx, filepath.Join(dataDir, "cache", "previews"))
 	cover.Init(cfg.JavCoverDir, func(ctx context.Context, code string) (*bool, int64, error) {
 		st, rel, err := store.GetJavCoverMetadata(ctx, code)
