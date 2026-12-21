@@ -13,6 +13,20 @@ import { isUserJavTag } from '@/constants/jav'
 import { normalizeCoverCropPosition } from '@/features/jav/coverCrop'
 
 export function JavCoverImage({ src, alt, portrait = false, cropPosition }) {
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+
+  if (failed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 px-2 text-center text-sm font-semibold text-gray-500 dark:from-ui-muted dark:to-ui-hover dark:text-ui-secondary">
+        {alt}
+      </div>
+    )
+  }
+
   return (
     <img
       src={src}
@@ -24,6 +38,7 @@ export function JavCoverImage({ src, alt, portrait = false, cropPosition }) {
           : undefined
       }
       loading="lazy"
+      onError={() => setFailed(true)}
     />
   )
 }
