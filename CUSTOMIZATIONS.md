@@ -1,6 +1,7 @@
 # 定制说明（相对上游 Solr159/JavBoss）
 
-本 fork 的定制集中在 **`javboss-custom` 分支**（基于上游 `ee68278` / #528，并已合并同步上游 to `89c1050` / #537）。
+本 fork 的定制集中在 **`javboss-custom` 分支**（基于上游 `ee68278` / #528，合并同步至 `89c1050` / #537，
+其后以 cherry-pick 方式跟进上游 #544–#549（`aaef6e4`…`25a2674`）并在其上继续定制）。
 `main` 分支保持与上游一致，仅多出本文件。
 
 ## 功能改动一览
@@ -23,6 +24,9 @@
 | 14 | **译名女优名转换** | 标题翻译提示词改为：假名/外文女优名转写为中文常用写法（汉字表记或通行译名），上游默认提示词为「人名保持原样不改动」 |
 | 15 | **有码状态三态化** | `is_uncensored` 枚举化：0 有码 / 1 无码 / 2 破解（NULL 未知）；列表与详情页徽标三态（破解=琥珀色「破解」）；片商作品类型筛选与编辑/刮削设置下拉增「破解」；目录级批量归属规则（Demask→破解、MASK→有码）；API 线协议兼容旧 true/false |
 | 16 | **数字前缀厂牌码解析** | `016dht-0282-C` 一类文件名不再丢失数字前缀：候选 `016DHT-282` 优先、旧写法兜底，修复大批文件无法关联条目 |
+| 17 | **缩略图自愈** | 启动时全库扫描，screenshot 目录缺失/为空即重新入队（`POST /videos/thumbnails/rebuild` 亦可用）；目录扫描对"文件未变但缩略图缺失"的老视频补入队。修复后台队列内存态丢任务、重扫不补的灰卡片问题 |
+| 18 | **女优中文名 LLM 兜底** | AVWiki/javdatabase/javmodel 三源都给不出中文名时，用已配置的翻译模型把日文名转写为简体中文写回 `chinese_name`（每轮预算 30 条），列表不再大面积回落日文 |
+| 19 | **写锁竞争修复** | SQLite 连接池由不限连接改为单连接串行（`SetMaxOpenConns(1)`），扫描/补全/缩略图/保存不再跨连接抢写锁；保存类接口另加 `database is locked` 重试退避兜底 |
 
 ## 提交列表（`git log ee68278..javboss-custom`）
 
@@ -41,6 +45,13 @@
 13. `fix: 存量测试失败与迁移类型偏差对齐——schema 期望、'..' 前缀目录扫描、provider 期望、javdb 歧义回退`
 14. `merge: 同步上游 #536 刮削任务可视化与 #537 任务管线重构（迁移改号避让 custody）`
 15. `fix: 列表页徽标按状态区分无码/破解`
+16. `fix: 随机模式瀑布流可下拉（hasMore 去 random 闸门、offset 随页递增、total 用全库数）`
+17. `fix: 刮削任务展开白屏（Details 补回上游 TaskResult/TaskSteps 重构）`
+18. `fix: 随机模式"加载更多"失效（loadMore 的 random 短路移除）`
+19. `feat: 缩略图自愈——启动全库补漏 + 扫描补入队 + rebuild 接口`
+20. `feat: 女优中文名 LLM 兜底翻译`
+21. `fix: 女优保存偶发 database is locked 加重试退避`
+22. `fix: db 连接池单连接串行消除写锁竞争（含 schema 测试嵌套 rows 死锁修复）`
 
 ## 公网暴露基线（IPv6 直连场景）
 
@@ -88,3 +99,16 @@ cd web && npm install && npm run build
 ```
 
 注意：**release 的 ldflags 决定默认端口 8655**（不带则按 dev 用 17654）。
+
+
+## QNAP NAS 部署备注（2026-12 起的主部署位）
+
+- 部署目录 `/share/Web/javboss/`：`javboss`（linux/amd64 交叉编译，zig cc）+ `caddy` + `web/dist` + `data/javboss.db` + `Caddyfile`；
+  `/etc/init.d/javboss-suite`（root 起 80/443）管理 javboss 与 caddy。
+- 出网代理：NAS 直连境外站不通，配置表 `proxy_mode=manual / proxy_host=<Mac LAN IP> / proxy_port=7890`
+  借 Mac 的 Clash 出网；**Mac 的 LAN IP 变化需同步改配置并重启**。
+- 重启纪律：`kill -9` 后残留的 `-wal/-shm` 会让下一次启动报 `open database: enable WAL: SQL logic error` 静默退出；
+  流程 = kill -9 → `rm -f data/javboss.db-wal data/javboss.db-shm` → suite start。
+- 真实日志在 `logs/javboss.log`（lumberjack 轮转）；同目录外层 `javboss.log` 只是 init 脚本的 stdout 重定向。
+- 密码/配置热改工具 `cmd/dbpatch`（随仓库）：`dbpatch <db> key=value...`、`!password_hash=<hash>`、`show-password-hash`；
+  改 hash 后需重启进程才生效（auth 缓存）。
