@@ -34,7 +34,10 @@ func EnrichIdolProfiles(ctx context.Context) error {
 		idols[i], idols[j] = idols[j], idols[i]
 	})
 	logging.Info("found %d idols missing profile info", len(idols))
-	llmBudget := 30
+	// Budget per tick: translations are cheap (local LLM) while the rest of the
+	// tick is bounded by network lookups, so a large budget keeps the backlog
+	// shrinking without noticeably extending the tick.
+	llmBudget := 250
 	for _, idol := range idols {
 		if err := ctx.Err(); err != nil {
 			return err
