@@ -21,11 +21,11 @@
 | 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
 | 12 | **回环绑定 + 自启** | `loopback_listen=true` 时只绑 `[::1]:8655`（公网入口收敛到 Caddy 的 80/443，GUA:8655 关闭）；javboss 与 caddy 各有一个 LaunchAgent（`com.javboss.server` / `com.caddy.server`），开机自启、异常退出自动拉起；托盘「退出程序」则保持停止 |
 | 13 | **侧栏注销入口** | 侧栏底部（设置之下、分隔线区隔）新增「注销」按钮：调用 `POST /auth/logout` 吊销会话后回到登录页；移动端抽屉内同样可见 |
-| 14 | **译名女优名转换** | 标题翻译提示词改为：假名/外文女优名转写为中文常用写法（汉字表记或通行译名），上游默认提示词为「人名保持原样不改动」 |
+| 14 | **译名演员名转换** | 标题翻译提示词改为：假名/外文演员名转写为中文常用写法（汉字表记或通行译名），上游默认提示词为「人名保持原样不改动」 |
 | 15 | **有码状态三态化** | `is_uncensored` 枚举化：0 有码 / 1 无码 / 2 破解（NULL 未知）；列表与详情页徽标三态（破解=琥珀色「破解」）；片商作品类型筛选与编辑/刮削设置下拉增「破解」；目录级批量归属规则（Demask→破解、MASK→有码）；API 线协议兼容旧 true/false |
 | 16 | **数字前缀厂牌码解析** | `016dht-0282-C` 一类文件名不再丢失数字前缀：候选 `016DHT-282` 优先、旧写法兜底，修复大批文件无法关联条目 |
 | 17 | **缩略图自愈** | 启动时全库扫描，screenshot 目录缺失/为空即重新入队（`POST /videos/thumbnails/rebuild` 亦可用）；目录扫描对"文件未变但缩略图缺失"的老视频补入队。修复后台队列内存态丢任务、重扫不补的灰卡片问题 |
-| 18 | **女优中文名 LLM 兜底** | AVWiki/javdatabase/javmodel 三源都给不出中文名时，用已配置的翻译模型把日文名转写为简体中文写回 `chinese_name`（每轮预算 30 条），列表不再大面积回落日文 |
+| 18 | **演员中文名 LLM 兜底** | AVWiki/javdatabase/javmodel 三源都给不出中文名时，用已配置的翻译模型把日文名转写为简体中文写回 `chinese_name`（每轮预算 250 条），列表不再大面积回落日文 |
 | 19 | **写锁竞争修复** | SQLite 连接池由不限连接改为单连接串行（`SetMaxOpenConns(1)`），扫描/补全/缩略图/保存不再跨连接抢写锁；保存类接口另加 `database is locked` 重试退避兜底 |
 
 ## 提交列表（`git log ee68278..javboss-custom`）
@@ -40,7 +40,7 @@
 8. `feat: TLS 域名访问——Caddy 反代 <your-domain>,TLS-ALPN-01 签证,allowed_hosts 加域名`
 9. `feat: loopback_listen 只绑 [::1];javboss/caddy LaunchAgent 自启(launchd 监管)`
 10. `feat: 侧栏底部注销入口——清会话回登录门`
-11. `fix: 标题翻译女优名——假名/外文名转写中文常用写法（上游默认提示词为人名原样保留）`
+11. `fix: 标题翻译演员名——假名/外文名转写中文常用写法（上游默认提示词为人名原样保留）`
 12. `feat: 有码状态三态化——is_uncensored 枚举化 + 列表/详情三态徽标、筛选与下拉`
 13. `fix: 存量测试失败与迁移类型偏差对齐——schema 期望、'..' 前缀目录扫描、provider 期望、javdb 歧义回退`
 14. `merge: 同步上游 #536 刮削任务可视化与 #537 任务管线重构（迁移改号避让 custody）`
@@ -49,8 +49,8 @@
 17. `fix: 刮削任务展开白屏（Details 补回上游 TaskResult/TaskSteps 重构）`
 18. `fix: 随机模式"加载更多"失效（loadMore 的 random 短路移除）`
 19. `feat: 缩略图自愈——启动全库补漏 + 扫描补入队 + rebuild 接口`
-20. `feat: 女优中文名 LLM 兜底翻译`
-21. `fix: 女优保存偶发 database is locked 加重试退避`
+20. `feat: 演员中文名 LLM 兜底翻译`
+21. `fix: 演员保存偶发 database is locked 加重试退避`
 22. `fix: db 连接池单连接串行消除写锁竞争（含 schema 测试嵌套 rows 死锁修复）`
 
 ## 公网暴露基线（IPv6 直连场景）
