@@ -16,7 +16,7 @@
 | 6 | **目录扫描修复** | WalkDir 跳过 `.` 开头目录（避免 `.@__thumb/` 缩略图被当正片） |
 | 7 | **随机模式分页** | 随机模式下 total 用全库数、瀑布流可继续翻页（原 hasMore 恒假） |
 | 8 | **ipv6_listen 配置** | 服务监听 IPv6 通配地址（`[::]:8655`），双栈（同时接受 IPv4 映射连接），配置项进 `config.toml` / 设置 API |
-| 9 | **登录页品牌** | 登录页标题改为「考勤系统」，移除密码找回区块 |
+| 9 | **登录页品牌** | 登录页标题改为中性办公风格名称（去敏感化），移除密码找回区块 |
 | 10 | **公网暴露基线加固** | Host 白名单中间件（防 DNS rebinding，回环/本机网卡地址自动放行，`allowed_hosts` 配置可加域名，支持 `*.suffix` 通配）；登录失败锁定改递增退避（30s 起翻倍，上限 15 分钟）；全站安全响应头（nosniff / X-Frame-Options: DENY / Referrer-Policy）；LAN 开关切换保持地址族；ffmpeg ≥8 不再认 `-vsync`，截图参数按版本自适应（`-fps_mode passthrough`） |
 | 11 | **TLS 域名访问** | Caddy 反代 `<your-domain>`（AAAA-only）→ `127.0.0.1:8655`；Let's Encrypt 证书走 TLS-ALPN-01（443）自动签发续期；域名已加入 `allowed_hosts`；HTTP 自动 308 跳 HTTPS，会话 cookie 自动获得 `Secure` |
 | 12 | **回环绑定 + 自启** | `loopback_listen=true` 时只绑 `[::1]:8655`（公网入口收敛到 Caddy 的 80/443，GUA:8655 关闭）；javboss 与 caddy 各有一个 LaunchAgent（`com.javboss.server` / `com.caddy.server`），开机自启、异常退出自动拉起；托盘「退出程序」则保持停止 |
