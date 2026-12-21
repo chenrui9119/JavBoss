@@ -70,7 +70,10 @@
   到期自动续期。DNS 由 `~/duckdns/update.sh`（launchd `com.workbuddy.duckdns`，每 5 分钟）
   维护 AAAA 记录。
 
-- 自启（LaunchAgent，plist 在 `~/Library/LaunchAgents/`，备份见 patches 目录）：
+- QNAP NAS 自启（2026-12-21 起）：`/etc/init.d/javboss-suite`（root，起 javboss+caddy+watchdog）+ 持久配置分区
+  `/tmp/config/autorun.sh`（= mmcblk0p6，init_nas.sh 开机检测执行，Misc Autorun=TRUE）开机拉起套件；
+  `/etc` 为重启即还原的 tmpfs，故脚本本体在 `/share/Web/javboss/javboss-suite.sh`；watchdog 每 30s 巡检补活。
+- 自启（LaunchAgent，macOS 备用通道，plist 在 `~/Library/LaunchAgents/`，备份见 patches 目录）：
   - `com.javboss.server`：跑 `~/Applications/JavBoss/javboss`，带 `JAVBOSS_SERVICE=1`
     （该环境变量让二进制跳过"再 fork 一个脱离终端的子进程"，使 launchd 能直接监管）。
   - `com.caddy.server`：跑 `caddy run --config /opt/homebrew/etc/Caddyfile`。

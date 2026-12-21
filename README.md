@@ -24,7 +24,7 @@
 - **随机模式分页修复**：随机模式用全库 total，瀑布流可继续翻页。
 - **监听模式可配**：`ipv6_listen` / `loopback_listen` 切换监听方式；当前部署只绑 `[::1]:8655`，公网唯一入口是 Caddy 反代的 HTTPS 域名（Let's Encrypt 证书，TLS-ALPN-01 自动签发与续期），HTTP 自动 308 跳转 HTTPS。
 - **公网安全基线**：Host 白名单防 DNS rebinding（本机网卡地址自动放行，`allowed_hosts` 可扩展域名/通配）；登录失败锁定改递增退避（30s 起翻倍，封顶 15 分钟）；全站 `nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy` 响应头。
-- **macOS 自启与自愈**：javboss 与 Caddy 各挂 LaunchAgent，开机自启、崩溃/被 kill 自动拉起；托盘「退出程序」则保持停止。
+- **自启与自愈**：macOS 为 javboss 与 Caddy 各挂 LaunchAgent；QNAP NAS 上为 `/etc/init.d/javboss-suite`（root）+ 持久分区 `/tmp/config/autorun.sh` 开机自启，内置 watchdog 每 30s 巡检、崩溃/被 kill 自动拉起（`/etc` 在 QNAP 上重启即还原，故启动脚本与钩子放在持久分区 `/share/Web/javboss/` 与配置分区）。
 - **ffmpeg 9 兼容**：截图/预览参数按 ffmpeg 版本自适应（≥5.1 用 `-fps_mode passthrough`，替代已移除的 `-vsync`）。
 - **登录页品牌**：标题改为中性办公风格名称（去敏感化），移除密码找回区块。
 - **译名演员名转换**：标题翻译提示词将假名/外文演员名转写为中文常用写法（上游默认人名原样保留）。
