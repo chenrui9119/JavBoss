@@ -146,7 +146,7 @@ func translateIdolNameZh(ctx context.Context, name string) (string, error) {
 		return "", err
 	}
 	out = strings.TrimSpace(strings.SplitN(out, "\n", 2)[0])
-	out = strings.Trim(out, "\"「」『』。 ")
+	out = strings.Trim(out, "\"「」『』。*` ")
 	if out == "" || out == name {
 		return "", nil
 	}
