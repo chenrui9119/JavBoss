@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"javboss/internal/common/logging"
 	"javboss/internal/db"
@@ -150,7 +151,10 @@ func translateIdolNameZh(ctx context.Context, name string) (string, error) {
 	}
 	out = strings.TrimSpace(strings.SplitN(out, "\n", 2)[0])
 	out = strings.Trim(out, "\"「」『』。*` ")
-	if out == "" || out == name {
+	// Reject model garbage: arrows/annotations, mojibake, absurd length.
+	if out == "" || out == name ||
+		strings.ContainsAny(out, "→<-|") || utf8.RuneCountInString(out) > 24 ||
+		strings.ContainsRune(out, utf8.RuneError) {
 		return "", nil
 	}
 	return util.SimplifyChineseName(out), nil
