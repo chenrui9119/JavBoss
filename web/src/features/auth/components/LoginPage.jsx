@@ -30,7 +30,7 @@ export default function LoginPage({ onLogin, checkError = '', onRetry }) {
       <section className="w-full max-w-md rounded-[28px] border border-white/80 bg-white/90 p-8 shadow-2xl shadow-zinc-300/50 backdrop-blur dark:border-ui-border dark:bg-ui-surface/90 dark:shadow-black/20">
         <div className="mb-8 text-center">
           <div className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-ui-text">
-            考勤系统
+            媒体中心
           </div>
           <p className="mt-2 text-sm text-zinc-500 dark:text-ui-faint">
             {zh('请输入密码继续', 'Enter your password to continue')}

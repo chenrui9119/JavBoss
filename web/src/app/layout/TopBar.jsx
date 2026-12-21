@@ -498,7 +498,7 @@ export default function TopBar({
           className="filter-topbar__brand"
           aria-label={zh('返回当前页面首页', 'Return to current section home')}
         >
-          JavBoss
+          媒体中心
         </button>
         <div
           className={`filter-topbar__controls ${isJavMode && javTab === 'studio' ? 'flex-wrap' : ''}`}
