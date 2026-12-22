@@ -7,7 +7,7 @@
 //  4. Complete 进入 movie.go 的 enrich，依次处理封面、厂商、系列、系列厂商关联和演员。
 //  5. 扫描器等待两个队列处理完毕后调用 Finish，记录批次结果。
 //
-// 单文件重试通过 Run 串行执行 Link 和 Complete。媒体库补全从已有影片直接进入 enrich。
+// 重试时每个文件通过 Run 串行执行 Link 和 Complete。媒体库补全从已有影片直接进入 enrich。
 // 两种入口都在 maintenance.go。共享查询和取消逻辑见 shared.go，步骤状态记录见 steps.go。
 package task
 
@@ -22,14 +22,15 @@ import (
 	"javboss/internal/db"
 )
 
-// Batch 表示一次目录扫描或单文件刮削。批次内可复用已经结束的查询结果。
+// Batch 表示一次目录扫描或手动刮削。批次内可复用已经结束的查询结果。
 type Batch struct {
-	row      db.ScrapeScan
-	ctx      context.Context
-	cancel   context.CancelFunc
-	store    *db.Store
-	cache    map[string]*flight // 读写时持有 coordinator 锁
-	sequence atomic.Int64
+	SkipExistingEnrichment bool // 由目录扫描器在启动工作协程前设置。
+	row                    db.ScrapeScan
+	ctx                    context.Context
+	cancel                 context.CancelFunc
+	store                  *db.Store
+	cache                  map[string]*flight // 读写时持有 coordinator 锁
+	sequence               atomic.Int64
 }
 
 // coordinator 统一保护跨批次共享的任务、文件执行权和批次取消函数。
