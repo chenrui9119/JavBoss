@@ -2776,17 +2776,21 @@ func (store *Store) ListIdolsMissingProfile(ctx context.Context) ([]JavIdolSumma
 	soloIdols := store.buildVisibleSoloIdolCoverQuery(ctx, nil)
 	if err := store.conn.WithContext(ctx).
 		Model(&models.JavIdol{}).Select("jav_idol.id, jav_idol.name, jav_idol.chinese_name").
-		Joins("JOIN (?) solo_idols ON solo_idols.jav_idol_id = jav_idol.id", soloIdols).
+		Joins("LEFT JOIN (?) solo_idols ON solo_idols.jav_idol_id = jav_idol.id", soloIdols).
 		Where(`
 (
-  roman_name IS NULL OR roman_name = '' OR
-  chinese_name IS NULL OR chinese_name = '' OR
-  height_cm IS NULL OR
-  birth_date IS NULL OR
-  bust IS NULL OR
-  waist IS NULL OR
-  hips IS NULL OR
-  cup IS NULL
+  (
+    solo_idols.jav_idol_id IS NOT NULL AND (
+      roman_name IS NULL OR roman_name = '' OR
+      height_cm IS NULL OR
+      birth_date IS NULL OR
+      bust IS NULL OR
+      waist IS NULL OR
+      hips IS NULL OR
+      cup IS NULL
+    )
+  ) OR
+  jav_idol.chinese_name IS NULL OR jav_idol.chinese_name = ''
 )`).
 		Order("id").
 		Find(&idols).Error; err != nil {
