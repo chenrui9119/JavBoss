@@ -149,7 +149,7 @@ func idolLookupNames(name string, aliases []string) []string {
 	return append(preferred, other...)
 }
 
-const idolNameTranslatePrompt = "You are a JAV actress name converter. Convert the Japanese actress name below into its commonly used Simplified Chinese form: simplify kanji and transliterate kana into common kanji readings. Reply with ONLY the Chinese name, no explanation. If no common Chinese form exists, reply with the original name."
+const idolNameTranslatePrompt = "You are a JAV actress name converter. Convert the Japanese actress name below into its commonly used Simplified Chinese form: simplify kanji and transliterate any kana into common kanji readings (音译优先常见汉字，假名部分不得原样保留). Reply with ONLY the Chinese name, no explanation."
 
 // translateIdolNameZh asks the configured LLM translation provider for a
 // Simplified Chinese name; empty result means "no better name known".
