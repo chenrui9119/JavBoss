@@ -96,17 +96,28 @@ func EnrichIdolProfiles(ctx context.Context) error {
 		}
 		// Only spend an LLM call when the database itself still lacks a
 		// Chinese name; idols re-listed for other missing fields keep theirs.
-		if info.ChineseName == "" && idol.ChineseName == "" && llmBudget > 0 {
-			// Providers have no Chinese name for this idol; fall back to the
-			// configured LLM translation so the UI can show a Chinese name.
-			llmBudget--
-			zh, terr := translateIdolNameZh(ctx, idol.Name)
-			if terr == nil && zh != "" && zh != idol.Name {
+		if info.ChineseName == "" && idol.ChineseName == "" {
+			// Providers have no Chinese name for this idol. Settle the field
+			// locally first (simplification), then LLM only for kana names;
+			// writing any settled value stops the per-tick retry loop.
+			settle := func(zh, source string) {
 				if _, uerr := db.Default().UpdateIdolProfile(ctx, idol.ID, &metadata.ActressInfo{ChineseName: zh}); uerr != nil {
-					logging.Error("llm idol name update failed idol=%d err=%v", idol.ID, uerr)
-				} else {
-					logging.Info("llm idol name translated idol=%d %s -> %s", idol.ID, idol.Name, zh)
+					logging.Error("idol name update failed (%s) idol=%d err=%v", source, idol.ID, uerr)
+					return
 				}
+				logging.Info("idol name settled (%s) idol=%d %s -> %s", source, idol.ID, idol.Name, zh)
+			}
+			if simp := util.SimplifyChineseName(idol.Name); simp != idol.Name {
+				settle(simp, "simplify")
+			} else if containsKana(idol.Name) {
+				if llmBudget > 0 {
+					llmBudget--
+					if zh, terr := translateIdolNameZh(ctx, idol.Name); terr == nil && zh != "" {
+						settle(zh, "llm")
+					}
+				}
+			} else {
+				settle(idol.Name, "settle")
 			}
 		}
 		updated, err := db.Default().UpdateIdolProfile(ctx, idol.ID, info)
@@ -154,10 +165,21 @@ func translateIdolNameZh(ctx context.Context, name string) (string, error) {
 	out = strings.TrimSpace(strings.SplitN(out, "\n", 2)[0])
 	out = strings.Trim(out, "\"「」『』。*` ")
 	// Reject model garbage: arrows/annotations, mojibake, absurd length.
-	if out == "" || out == name ||
+	if out == "" ||
 		strings.ContainsAny(out, "→<-|") || utf8.RuneCountInString(out) > 24 ||
 		strings.ContainsRune(out, utf8.RuneError) {
 		return "", nil
 	}
 	return util.SimplifyChineseName(out), nil
+}
+
+// containsKana reports whether the name contains hiragana or katakana, i.e.
+// needs transliteration rather than plain simplification.
+func containsKana(s string) bool {
+	for _, r := range s {
+		if (r >= 0x3040 && r <= 0x309F) || (r >= 0x30A0 && r <= 0x30FF) {
+			return true
+		}
+	}
+	return false
 }
