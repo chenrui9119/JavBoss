@@ -15,6 +15,70 @@ import (
 	"javboss/internal/jav/task"
 )
 
+func scrapeRoutes(r gin.IRoutes) {
+	r.POST("/videos/:id/scrape", scrapeVideo)
+	r.GET("/jav/scrape/events", scrapeEvents)
+	r.GET("/jav/scrape/tasks", scrapeTasks)
+	r.GET("/jav/scrape/videos/:id/tasks", func(c *gin.Context) {
+		if id := scrapeID(c); id != 0 {
+			rows, err := db.Default().VideoScrapes(c.Request.Context(), id)
+			scrapeResult(c, rows, err)
+		}
+	})
+	r.GET("/jav/scrape/tasks/:id", scrapeDetail)
+	r.POST("/jav/scrape/tasks/:id/retry", retryScrape)
+	r.POST("/jav/scrape/scans/:id/cancel", cancelScrape)
+	r.POST("/jav/scrape/directories/:id/retry", retryDirectory)
+}
+
+func scrapeResult(c *gin.Context, value any, err error) {
+	c.Header("Cache-Control", "no-store")
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			status = http.StatusNotFound
+		}
+		respondLocalizedError(c, status, "刮削任务操作失败", "Scrape task operation failed")
+		return
+	}
+	c.JSON(http.StatusOK, value)
+}
+
+func scrapeID(c *gin.Context) int64 {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		c.AbortWithStatus(400)
+		return 0
+	}
+	return id
+}
+
+// GET tasks accepts directory_id (omit for all directories), status, q (filename or code) and offset.
+// The processing filter matches queued and running files. The processed filter matches all final results.
+// During a directory scan, that directory's list and counts cover only the current scan.
+// Each page contains up to 50 files.
+func scrapeTasks(c *gin.Context) {
+	page, err := db.Default().ScrapePage(c.Request.Context(), int64(queryInt(c, "directory_id", 0)), c.Query("status"), c.Query("q"), max(0, queryInt(c, "offset", 0)))
+	scrapeResult(c, page, err)
+}
+
+func scrapeDetail(c *gin.Context) {
+	if id := scrapeID(c); id != 0 {
+		d, err := db.Default().ScrapeDetail(c.Request.Context(), id)
+		scrapeResult(c, d, err)
+	}
+}
+
+func cancelScrape(c *gin.Context) {
+	if id := scrapeID(c); id != 0 {
+		if !task.Cancel(id) {
+			c.Status(http.StatusConflict)
+			return
+		}
+		c.Status(http.StatusNoContent)
+	}
+}
+
 // POST /videos/:id/scrape accepts location_id and runs with the saved settings.
 func scrapeVideo(c *gin.Context) {
 	videoID := scrapeID(c)
@@ -40,76 +104,13 @@ func scrapeVideo(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"id": id})
 }
 
-func scrapeRoutes(r gin.IRoutes) {
-	r.POST("/videos/:id/scrape", scrapeVideo)
-	r.GET("/jav/scrape/events", scrapeEvents)
-	r.GET("/jav/scrape/tasks", scrapeTasks)
-	r.GET("/jav/scrape/videos/:id/tasks", func(c *gin.Context) {
-		if id := scrapeID(c); id != 0 {
-			rows, err := db.Default().VideoScrapes(c.Request.Context(), id)
-			scrapeResult(c, rows, err)
-		}
-	})
-	r.GET("/jav/scrape/tasks/:id", scrapeDetail)
-	r.POST("/jav/scrape/tasks/:id/retry", retryScrape)
-	r.POST("/jav/scrape/scans/:id/cancel", cancelScrape)
-	r.POST("/jav/scrape/scans/:id/retry", retryScan)
-}
-
-func scrapeResult(c *gin.Context, value any, err error) {
-	c.Header("Cache-Control", "no-store")
-	if err != nil {
-		status := http.StatusInternalServerError
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			status = http.StatusNotFound
-		}
-		respondLocalizedError(c, status, "刮削任务操作失败", "Scrape task operation failed")
-		return
-	}
-	c.JSON(http.StatusOK, value)
-}
-
-func scrapeID(c *gin.Context) int64 {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id <= 0 {
-		c.AbortWithStatus(400)
-		return 0
-	}
-	return id
-}
-
-// GET tasks accepts directory_id (omit for all latest scans), status (including
-// pending_scrape, pending_cover and pending_enrichment), q (filename or code) and offset.
-// Each page contains up to 50 files.
-func scrapeTasks(c *gin.Context) {
-	page, err := db.Default().ScrapePage(c.Request.Context(), int64(queryInt(c, "directory_id", 0)), c.Query("status"), c.Query("q"), max(0, queryInt(c, "offset", 0)))
-	scrapeResult(c, page, err)
-}
-
-func scrapeDetail(c *gin.Context) {
-	if id := scrapeID(c); id != 0 {
-		d, err := db.Default().ScrapeDetail(c.Request.Context(), id)
-		scrapeResult(c, d, err)
-	}
-}
-
-func cancelScrape(c *gin.Context) {
-	if id := scrapeID(c); id != 0 {
-		if !task.Cancel(id) {
-			c.Status(http.StatusConflict)
-			return
-		}
-		c.Status(http.StatusNoContent)
-	}
-}
-
-// POST /jav/scrape/scans/:id/retry retries all partial and failed files across pages.
-func retryScan(c *gin.Context) {
+// POST /jav/scrape/directories/:id/retry retries partial and failed files across all scans and pages.
+func retryDirectory(c *gin.Context) {
 	id := scrapeID(c)
 	if id == 0 {
 		return
 	}
-	count, err := task.RetryScan(directory.Context(), id)
+	count, err := task.RetryDirectory(directory.Context(), id)
 	if errors.Is(err, db.ErrScrapeBusy) {
 		respondLocalizedError(c, http.StatusConflict, "扫描或重试正在进行，请稍后再试。", "A scan or retry is in progress. Try again later.")
 		return
