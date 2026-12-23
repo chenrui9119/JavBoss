@@ -136,6 +136,10 @@ func SetProxyPortFromString(raw string) {
 	SetProxyFromStrings("127.0.0.1", raw)
 }
 
+// lanBypassEnabled lets private/loopback targets connect directly instead of
+// round-tripping through the manual proxy (e.g. the local llama.cpp server).
+var lanBypassEnabled = true
+
 func resolveProxy() func(*http.Request) (*url.URL, error) {
 	return configuredProxy(ieproxy.GetProxyFunc())
 }
@@ -143,6 +147,9 @@ func resolveProxy() func(*http.Request) (*url.URL, error) {
 func configuredProxy(systemProxy func(*http.Request) (*url.URL, error)) func(*http.Request) (*url.URL, error) {
 	return func(req *http.Request) (*url.URL, error) {
 		if config := proxyOverride.Load(); config != nil {
+			if lanBypassEnabled && isLANTarget(req.URL) {
+				return nil, nil
+			}
 			return config.url, nil
 		}
 		if systemProxy != nil {
@@ -180,4 +187,22 @@ func isLoopbackProxyHost(host string) bool {
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
+}
+
+// isLANTarget reports whether the request URL points at a private/loopback
+// address. LAN targets (e.g. the local llama.cpp translation server) should
+// connect directly instead of round-tripping through the manual proxy.
+func isLANTarget(u *url.URL) bool {
+	if u == nil {
+		return false
+	}
+	host := u.Hostname()
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()
 }

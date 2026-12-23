@@ -1,11 +1,14 @@
 package util
 
 import (
+	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -47,6 +50,23 @@ func TestResolveProxyMode(t *testing.T) {
 	}
 }
 
+// fakeOriginPublicHost rewrites origin URLs to a public-looking host so the
+// LAN bypass in configuredProxy stays out of proxy-routing assertions, while
+// dialing still reaches the real origin server.
+func fakeOriginPublicHost(origin *httptest.Server) (string, func(ctx context.Context, network, address string) (net.Conn, error)) {
+	originHost := origin.URL
+	originHost = strings.TrimPrefix(originHost, "https://")
+	originHost = strings.TrimPrefix(originHost, "http://")
+	dialer := &net.Dialer{}
+	public := strings.Replace(origin.URL, originHost, "203.0.113.7", 1)
+	return public, func(ctx context.Context, network, address string) (net.Conn, error) {
+		if host, _, err := net.SplitHostPort(address); err == nil && host == "203.0.113.7" {
+			address = originHost
+		}
+		return dialer.DialContext(ctx, network, address)
+	}
+}
+
 func TestProxyModesApplyToExistingClient(t *testing.T) {
 	t.Setenv("JAVBOSS_PROXY_HOST_GATEWAY", "0")
 	t.Cleanup(func() { SetProxyPort(0) })
@@ -62,7 +82,9 @@ func TestProxyModesApplyToExistingClient(t *testing.T) {
 	manualURL, _ := url.Parse(manual.URL)
 	manualPort, _ := strconv.Atoi(manualURL.Port())
 	fallbackCalls := 0
+	publicOrigin, dialOrigin := fakeOriginPublicHost(origin)
 	client := NewHTTPClientWithTransport(time.Second, func(transport *http.Transport) {
+		transport.DialContext = dialOrigin
 		transport.Proxy = configuredProxy(func(*http.Request) (*url.URL, error) {
 			fallbackCalls++
 			return autoURL, nil
@@ -72,7 +94,7 @@ func TestProxyModesApplyToExistingClient(t *testing.T) {
 	for _, mode := range []string{ProxyModeAuto, ProxyModeDirect, ProxyModeManual, ProxyModeAuto, ProxyModeDirect} {
 		SetProxySettings(mode, manualURL.Hostname(), strconv.Itoa(manualPort))
 		before := fallbackCalls
-		response, err := client.Get(origin.URL)
+		response, err := client.Get(publicOrigin)
 		if err != nil {
 			t.Fatal(err)
 		}

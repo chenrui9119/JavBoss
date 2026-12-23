@@ -80,6 +80,10 @@ func TestHTTP2UsesCurrentProxyWithExistingConnections(t *testing.T) {
 	t.Cleanup(origin.Close)
 	proxyA, callsA := newConnectProxy(t)
 	proxyB, callsB := newConnectProxy(t)
+	// This test asserts proxy switching/reuse semantics, not the LAN bypass;
+	// keep every request behind the configured proxy.
+	lanBypassEnabled = false
+	t.Cleanup(func() { lanBypassEnabled = true })
 	client := NewHTTPClientWithTransport(3*time.Second, func(transport *http.Transport) {
 		transport.ForceAttemptHTTP2 = true
 		transport.IdleConnTimeout = time.Second
