@@ -94,7 +94,9 @@ func EnrichIdolProfiles(ctx context.Context) error {
 		if info.ChineseName != "" {
 			info.ChineseName = util.SimplifyChineseName(info.ChineseName)
 		}
-		if info.ChineseName == "" && llmBudget > 0 {
+		// Only spend an LLM call when the database itself still lacks a
+		// Chinese name; idols re-listed for other missing fields keep theirs.
+		if info.ChineseName == "" && idol.ChineseName == "" && llmBudget > 0 {
 			// Providers have no Chinese name for this idol; fall back to the
 			// configured LLM translation so the UI can show a Chinese name.
 			llmBudget--

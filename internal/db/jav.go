@@ -2775,7 +2775,7 @@ func (store *Store) ListIdolsMissingProfile(ctx context.Context) ([]JavIdolSumma
 	var idols []JavIdolSummary
 	soloIdols := store.buildVisibleSoloIdolCoverQuery(ctx, nil)
 	if err := store.conn.WithContext(ctx).
-		Model(&models.JavIdol{}).Select("jav_idol.id, jav_idol.name").
+		Model(&models.JavIdol{}).Select("jav_idol.id, jav_idol.name, jav_idol.chinese_name").
 		Joins("JOIN (?) solo_idols ON solo_idols.jav_idol_id = jav_idol.id", soloIdols).
 		Where(`
 (
