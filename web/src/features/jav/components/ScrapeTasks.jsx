@@ -1,8 +1,5 @@
-<<<<<<< HEAD
-=======
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ReplayOutlinedIcon from '@mui/icons-material/ReplayOutlined'
->>>>>>> 40c4769 (Optimize scrape task (#559))
 import { Pagination, useMediaQuery } from '@mui/material'
 import {
   createContext,
@@ -467,12 +464,8 @@ const TaskRow = memo(function TaskRow({
   )
 })
 
-<<<<<<< HEAD
-export default function ScrapeTasks({ directoryId, video }) {
+export default function ScrapeTasks({ directoryId, directoryMissing, video }) {
   const [location, setLocation] = useState(video?.location_id)
-=======
-export default function ScrapeTasks({ directoryId, directoryMissing }) {
->>>>>>> 40c4769 (Optimize scrape task (#559))
   const scan = useRef()
   const [status, setStatus] = useState('')
   const [query, setQuery] = useState('')
@@ -712,10 +705,6 @@ export default function ScrapeTasks({ directoryId, directoryMissing }) {
             {page.scan?.status === 'failed' && page.scan.error && (
               <p className="w-full break-all text-red-500">{page.scan.error}</p>
             )}
-<<<<<<< HEAD
-            <div className="hidden flex-wrap gap-1 lg:flex [@media(max-height:550px)]:hidden">
-              {filters.map((k) => (
-=======
             <div className="hidden items-center gap-3 lg:flex [@media(max-height:550px)]:hidden">
               {filterButton('')}
               <div className="min-w-0 space-y-1.5 border-l pl-3 dark:border-ui-border">
@@ -742,7 +731,6 @@ export default function ScrapeTasks({ directoryId, directoryMissing }) {
                     `${counts.partial || 0} partial, ${counts.failed || 0} failed`
                   )}
                 </p>
->>>>>>> 40c4769 (Optimize scrape task (#559))
                 <button
                   type="button"
                   className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md border border-ui-primary bg-transparent px-2 font-semibold text-ui-primary-hover enabled:hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-300 dark:enabled:hover:bg-ui-blue-hover"
