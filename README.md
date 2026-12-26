@@ -139,7 +139,7 @@ services:
       JAVBOSS_PROXY_HOST_GATEWAY: "0"
     volumes:
       - ./data:/app/data
-      - /:/host
+      - ./media:/host:ro
     restart: unless-stopped
 ```
 **v2.1.0 版本此 yaml 文件有所变化，老用户请即时更新**
@@ -150,7 +150,9 @@ services:
 docker compose up -d
 ```
 
-添加目录时直接填写宿主机路径，例如 `/mnt/disk1/videos`，程序会自动映射到容器内可访问路径。
+示例仅将媒体目录只读挂载到 `/host`。请将 `./media` 替换为实际媒体目录，在容器中使用 `/host` 下的相对目录结构。仅对需要整理写入的目录移除 `:ro`。
+
+以上镜像来自上游。自行构建本分支时，ThePornDB 需要单独配置令牌，参见 [本地配置与隐私](CUSTOMIZATIONS.md#本地配置与隐私)。
 
 Docker 部署下默认只能使用网页播放器，如需使用 MPV 可参考[Client 模式](#client-模式)。
 
