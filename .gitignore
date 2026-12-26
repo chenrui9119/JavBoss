@@ -16,3 +16,7 @@ release/
 temp
 internal/bin/
 bin
+
+.env
+.env.*
+media/

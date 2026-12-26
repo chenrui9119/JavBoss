@@ -121,3 +121,9 @@ cd web && npm install && npm run build
 - 真实日志在 `logs/javboss.log`（lumberjack 轮转）；同目录外层 `javboss.log` 只是 init 脚本的 stdout 重定向。
 - 密码/配置热改工具 `cmd/dbpatch`（随仓库）：`dbpatch <db> key=value...`、`!password_hash=<hash>`、`show-password-hash`；
   改 hash 后需重启进程才生效（auth 缓存）。
+
+## 本地配置与隐私
+
+ThePornDB 需要自行设置环境变量 `JAVBOSS_THEPORNDB_TOKEN`，重启后生效。未配置时该来源会提示缺少令牌，其他来源无需设置。请勿将令牌提交到 Git 或分享完整的 Compose 展开结果。
+
+`compose.local.yaml` 默认将项目下的 `media/` 只读挂到 `/host`。已有用户请先设置 `JAVBOSS_MEDIA_DIR` 指向媒体目录，并将容器内的媒体路径调整为相对于 `/host` 的路径。需要整理或写入文件时，可显式设置 `JAVBOSS_MEDIA_READ_ONLY=false`。本地 Compose 仍使用主机网络。

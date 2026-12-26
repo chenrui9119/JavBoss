@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -21,8 +22,6 @@ import (
 type ThePornDBClient struct {
 	httpClient *http.Client
 }
-
-const thePornDBBearerToken = "uqtWi1LRXC2ngClxz8QrqfOERuH2qbuh89CQAiXx85088612"
 
 // LookupJavByCode queries theporndb.
 func (p *ThePornDBClient) LookupJavByCode(ctx context.Context, code string, releaseUnix ...int64) (*metadata.JavInfo, error) {
@@ -248,7 +247,11 @@ func buildThePornDBRequest(ctx context.Context, targetURL string) (*http.Request
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+thePornDBBearerToken)
+	token := strings.TrimSpace(os.Getenv("JAVBOSS_THEPORNDB_TOKEN"))
+	if token == "" {
+		return nil, fmt.Errorf("ThePornDB requires JAVBOSS_THEPORNDB_TOKEN")
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; JavBoss/1.0)")
 
